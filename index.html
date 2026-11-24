@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="MANTRA AI — your personal intelligence workspace.">
+  <title>MANTRA AI</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-hidden="true">M</div>
+      <div class="brand-copy">
+        <h1>MANTRA <span>AI</span></h1>
+        <p>Your personal intelligence workspace</p>
+      </div>
+      <span class="status"><i></i> LOCAL UI</span>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <p class="eyebrow">WELCOME</p>
+        <h2>Think deeper.<br><span>Know more.</span></h2>
+        <p class="intro">A private space for your conversations, documents and knowledge.</p>
+      </section>
+
+      <section class="engine-panel" aria-label="Engine status">
+        <div class="section-heading"><h3>Intelligence engines</h3><span class="muted">Phase 1</span></div>
+        <div class="engine-grid">
+          <article class="engine-card"><div class="engine-icon">◈</div><h4>Local AI</h4><p>Native model engine — coming in Phase 2</p><span class="pill pending">Not connected</span></article>
+          <article class="engine-card"><div class="engine-icon">⌁</div><h4>Cloud AI</h4><p>Secure cloud connection — coming later</p><span class="pill pending">Not connected</span></article>
+          <article class="engine-card"><div class="engine-icon">▤</div><h4>Knowledge</h4><p>Document search and RAG — coming in Phase 4</p><span class="pill pending">Not connected</span></article>
+          <article class="engine-card"><div class="engine-icon">✳</div><h4>Memory</h4><p>Persistent memory — coming in Phase 5</p><span class="pill pending">Not connected</span></article>
+        </div>
+      </section>
+
+      <section class="chat-panel">
+        <div class="section-heading"><h3>Conversation</h3><span class="muted">Preview</span></div>
+        <div class="message assistant">
+          <div class="avatar">M</div>
+          <div><strong>MANTRA</strong><p>Namaste! Phase 1 is ready. This is the installable app foundation. AI responses will activate when we connect a real model engine.</p></div>
+        </div>
+        <form id="chat-form" class="composer">
+          <label class="sr-only" for="message-input">Message MANTRA</label>
+          <textarea id="message-input" rows="2" placeholder="Write a message…" maxlength="2000"></textarea>
+          <button type="submit" aria-label="Send message">↑</button>
+        </form>
+        <p id="notice" class="notice" role="status">Preview mode — messages are not sent to an AI model yet.</p>
+      </section>
+    </main>
+
+    <footer><span>MANTRA AI · v0.1</span><span>Built for your device</span></footer>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
