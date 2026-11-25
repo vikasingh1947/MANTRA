@@ -1,37 +1,15 @@
-# MANTRA AI — Phase 1
+# MANTRA AI — Phase 2 Files
 
-A mobile-first, installable PWA foundation for the MANTRA AI project.
+Upload these files into the root of your `vikasingh1947/MANTRA` repository (keeping `api/chat.js` inside the `api/` folder) alongside your existing `index.html`, `styles.css`, and `icon-512.png`.
 
-## Phase 1 includes
-- Responsive MANTRA interface
-- Web app manifest
-- Service worker and basic offline app-shell caching
-- GitHub Pages-compatible relative paths
+## Included Files
+- `api/chat.js` — Serverless chat endpoint with CORS headers, `AbortController` timeout, input validation, and server-side system prompt
+- `app.js` — Frontend chat client with timeout, retry handling, and service-worker registration
+- `manifest.webmanifest` — PWA manifest pointing to `./icon-512.png`
+- `service-worker.js` — Offline app-shell cache that bypasses `/api/` requests
 
-## Important
-This is the Phase 1 interface foundation. It does **not** yet contain an AI model, cloud API, document reader, RAG, persistent chat memory, llama.cpp, LiteRT, or Android native code. Those are later phases.
-
-## Deploy with GitHub Pages
-1. Create a public GitHub repository named `mantra-ai`.
-2. Upload the contents of this folder to the repository root (not the ZIP file).
-3. Open repository **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select branch **main** and folder **/(root)**, then Save.
-6. Wait for the Pages deployment to finish. Open the URL shown in Settings → Pages.
-
-## Install on Android
-1. Open the deployed HTTPS URL in Chrome.
-2. Open Chrome menu (⋮).
-3. Tap **Install app** or **Add to Home screen**.
-4. Confirm installation.
-
-## Updating
-Upload changed files to the repository root and commit. GitHub Pages redeploys automatically.
-
-## Project structure
-- `index.html` — app screen
-- `styles.css` — visual design
-- `app.js` — UI interactions and service-worker registration
-- `manifest.webmanifest` — install metadata
-- `service-worker.js` — offline app-shell cache
-- `icons/` — app icons
+## Vercel Environment Variables
+- `AI_PROVIDER_API_KEY` — Your AI provider API key
+- `AI_PROVIDER_MODEL` — Model name (e.g., `gpt-4o-mini`)
+- `AI_PROVIDER_API_URL` — (Optional) Chat completions endpoint if not using OpenAI
+- `ALLOWED_ORIGIN` — (Optional) Defaults to `https://vikasingh1947.github.io`
