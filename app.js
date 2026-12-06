@@ -1,111 +1,95 @@
-// If hosting frontend on GitHub Pages and backend on Vercel, replace the
-// placeholder below with your deployed Vercel URL (e.g. "https://mantra-ai.vercel.app/api/chat").
-const API_URL = window.location.hostname.endsWith("github.io")
-  ? "https://YOUR-VERCEL-APP.vercel.app/api/chat"
-  : "/api/chat";
 
-const REQUEST_TIMEOUT_MS = 30000;
-const MAX_RETRIES = 1;
+const SYSTEM_PROMPT = `
+You are MANTRA AI, a powerful personal AI assistant.
+Be helpful, intelligent, accurate and privacy-conscious.
+Support English and Hindi.
+Give clear, practical and well-structured answers.
+`;
 
-const form = document.querySelector("#chat-form");
-const input = document.querySelector("#message-input");
-const notice = document.querySelector("#notice");
-const conversation = document.querySelector(".chat-panel");
-const submitBtn =
-  form?.querySelector('button[type="submit"]') || form?.querySelector("button");
+export default async function handler(req, res) {
+  res.setHeader(
+    "Access-Control-Allow-Origin",
+    "https://vikasingh1947.github.io"
+  );
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "POST, OPTIONS"
+  );
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type"
+  );
 
-// Only store user and assistant turns in the browser; system prompt lives on the server
-const messages = [];
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
 
-async function postChatWithRetry(payload, retriesLeft = MAX_RETRIES) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  if (req.method !== "POST") {
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
+  }
 
   try {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      signal: controller.signal,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    const apiKey = process.env.GEMINI_API_KEY;
 
-    const data = await response.json().catch(() => ({}));
+    if (!apiKey) {
+      return res.status(500).json({
+        error: "Gemini API key is missing"
+      });
+    }
+
+    const { message, messages = [] } = req.body || {};
+
+    const conversation = messages.length
+      ? messages
+      : [{ role: "user", content: message }];
+
+    const contents = conversation.map(item => ({
+      role: item.role === "assistant" ? "model" : "user",
+      parts: [{ text: item.content || item.text || "" }]
+    }));
+
+    const response = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: SYSTEM_PROMPT }]
+          },
+          contents,
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 4096
+          }
+        })
+      }
+    );
+
+    const data = await response.json();
 
     if (!response.ok) {
-      if (response.status >= 500 && retriesLeft > 0) {
-        return postChatWithRetry(payload, retriesLeft - 1);
-      }
-      throw new Error(data.error || "Unable to reach MANTRA.");
+      return res.status(response.status).json({
+        error: data.error?.message || "Gemini API error"
+      });
     }
 
-    return data;
+    const reply =
+      data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("") || "No response received.";
+
+    return res.status(200).json({ reply });
+
   } catch (error) {
-    if (error.name === "AbortError") {
-      throw new Error("Request timed out. Please try again.");
-    }
-    if (retriesLeft > 0) {
-      return postChatWithRetry(payload, retriesLeft - 1);
-    }
-    throw error;
-  } finally {
-    clearTimeout(timeoutId);
+    return res.status(500).json({
+      error: "Server error",
+      details: error.message
+    });
   }
-}
-
-function addMessage(author, content) {
-  if (!conversation) return;
-
-  const row = document.createElement("div");
-  row.className = "message";
-
-  const bubble = document.createElement("div");
-  const label = document.createElement("strong");
-  label.textContent = `${author}: `;
-
-  const text = document.createTextNode(content);
-  bubble.appendChild(label);
-  bubble.appendChild(text);
-
-  row.appendChild(bubble);
-  conversation.appendChild(row);
-  conversation.scrollTop = conversation.scrollHeight;
-}
-
-if (form && input) {
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const content = input.value.trim();
-    if (!content) {
-      if (notice) notice.textContent = "Please write a message first.";
-      return;
-    }
-
-    input.value = "";
-    messages.push({ role: "user", content });
-    addMessage("You", content);
-
-    if (notice) notice.textContent = "Thinking...";
-    if (submitBtn) submitBtn.disabled = true;
-
-    try {
-      const data = await postChatWithRetry({ messages: messages.slice(-20) });
-      messages.push({ role: "assistant", content: data.content });
-      addMessage("MANTRA", data.content);
-      if (notice) notice.textContent = "Response received.";
-    } catch (error) {
-      if (notice) {
-        notice.textContent =
-          error.message || "MANTRA could not respond. Please try again.";
-      }
-    } finally {
-      if (submitBtn) submitBtn.disabled = false;
-    }
-  });
-}
-
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
-  });
 }
