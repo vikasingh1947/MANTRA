@@ -1,95 +1,99 @@
 
-const SYSTEM_PROMPT = `
-You are MANTRA AI, a powerful personal AI assistant.
-Be helpful, intelligent, accurate and privacy-conscious.
-Support English and Hindi.
-Give clear, practical and well-structured answers.
-`;
+const form = document.getElementById("chat-form");
+const input = document.getElementById("message-input");
+const notice = document.getElementById("notice");
+const chatPanel = document.querySelector(".chat-panel");
 
-export default async function handler(req, res) {
-  res.setHeader(
-    "Access-Control-Allow-Origin",
-    "https://vikasingh1947.github.io"
-  );
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "POST, OPTIONS"
-  );
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type"
-  );
+let history = [];
+let busy = false;
 
-  if (req.method === "OPTIONS") {
-    return res.status(204).end();
-  }
+function addMessage(role, text) {
+  const message = document.createElement("div");
+  message.className = `message ${role}`;
 
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Method not allowed"
-    });
-  }
+  const avatar = document.createElement("div");
+  avatar.className = "avatar";
+  avatar.textContent = role === "assistant" ? "M" : "U";
+
+  const content = document.createElement("div");
+  const name = document.createElement("strong");
+  name.textContent = role === "assistant" ? "MANTRA" : "YOU";
+
+  const paragraph = document.createElement("p");
+  paragraph.textContent = text;
+
+  content.append(name, paragraph);
+  message.append(avatar, content);
+  chatPanel.insertBefore(message, form);
+
+  return paragraph;
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const message = input.value.trim();
+
+  if (!message || busy) return;
+
+  busy = true;
+  input.value = "";
+  input.disabled = true;
+
+  addMessage("user", message);
+  const replyElement = addMessage("assistant", "Thinking...");
+
+  const messages = [
+    ...history,
+    { role: "user", content: message }
+  ];
+
+  notice.textContent = "Connecting to Gemini AI...";
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45000);
 
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
-      return res.status(500).json({
-        error: "Gemini API key is missing"
-      });
-    }
-
-    const { message, messages = [] } = req.body || {};
-
-    const conversation = messages.length
-      ? messages
-      : [{ role: "user", content: message }];
-
-    const contents = conversation.map(item => ({
-      role: item.role === "assistant" ? "model" : "user",
-      parts: [{ text: item.content || item.text || "" }]
-    }));
-
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: SYSTEM_PROMPT }]
-          },
-          contents,
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 4096
-          }
-        })
-      }
-    );
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ messages }),
+      signal: controller.signal
+    });
 
     const data = await response.json();
 
     if (!response.ok) {
-      return res.status(response.status).json({
-        error: data.error?.message || "Gemini API error"
-      });
+      throw new Error(data.error || "AI request failed");
     }
 
-    const reply =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("") || "No response received.";
+    if (!data.reply) {
+      throw new Error("Empty AI response received");
+    }
 
-    return res.status(200).json({ reply });
+    replyElement.textContent = data.reply;
+
+    history = [
+      ...messages,
+      { role: "assistant", content: data.reply }
+    ].slice(-20);
+
+    notice.textContent = "Gemini AI connected successfully.";
 
   } catch (error) {
-    return res.status(500).json({
-      error: "Server error",
-      details: error.message
-    });
+    replyElement.textContent =
+      error.name === "AbortError"
+        ? "Request timed out. Please try again."
+        : `Error: ${error.message}`;
+
+    notice.textContent = "AI connection needs attention.";
+
+  } finally {
+    clearTimeout(timeout);
+    busy = false;
+    input.disabled = false;
+    input.focus();
   }
-}
+});
