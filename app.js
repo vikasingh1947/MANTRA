@@ -4,6 +4,9 @@ const input = document.getElementById("message-input");
 const notice = document.getElementById("notice");
 const chatPanel = document.querySelector(".chat-panel");
 
+// MANTRA AI Vercel backend
+const API_URL = "https://mantra-ai-five.vercel.app/api/chat";
+
 let history = [];
 let busy = false;
 
@@ -16,6 +19,7 @@ function addMessage(role, text) {
   avatar.textContent = role === "assistant" ? "M" : "U";
 
   const content = document.createElement("div");
+
   const name = document.createElement("strong");
   name.textContent = role === "assistant" ? "MANTRA" : "YOU";
 
@@ -41,55 +45,54 @@ form.addEventListener("submit", async (event) => {
   input.disabled = true;
 
   addMessage("user", message);
+
   const replyElement = addMessage("assistant", "Thinking...");
 
   const messages = [
     ...history,
-    { role: "user", content: message }
-  ];
+    { role: "user", content: message },
+  ].slice(-20);
 
-  notice.textContent = "Connecting to Gemini AI...";
+  notice.textContent = "Connecting to MANTRA AI...";
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45000);
+  const timeout = setTimeout(() => controller.abort(), 50000);
 
   try {
-    const response = await fetch("/api/chat", {
+    const response = await fetch(API_URL, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
       },
       body: JSON.stringify({ messages }),
-      signal: controller.signal
+      signal: controller.signal,
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(data.error || "AI request failed");
+      throw new Error(data.error || `Request failed (${response.status})`);
     }
 
-    if (!data.reply) {
-      throw new Error("Empty AI response received");
+    if (typeof data.reply !== "string" || !data.reply.trim()) {
+      throw new Error("Empty AI response received.");
     }
 
     replyElement.textContent = data.reply;
 
     history = [
       ...messages,
-      { role: "assistant", content: data.reply }
+      { role: "assistant", content: data.reply },
     ].slice(-20);
 
-    notice.textContent = "Gemini AI connected successfully.";
-
+    notice.textContent = "MANTRA AI connected successfully.";
   } catch (error) {
     replyElement.textContent =
       error.name === "AbortError"
         ? "Request timed out. Please try again."
         : `Error: ${error.message}`;
 
-    notice.textContent = "AI connection needs attention.";
-
+    notice.textContent = "MANTRA AI connection needs attention.";
   } finally {
     clearTimeout(timeout);
     busy = false;
