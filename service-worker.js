@@ -1,4 +1,5 @@
-const CACHE_NAME = "mantra-pwa-v1";
+
+const CACHE_NAME = "mantra-pwa-v2";
 const APP_SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
