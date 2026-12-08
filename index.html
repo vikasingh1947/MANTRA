@@ -1,54 +1,31 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#080808">
-  <meta name="description" content="MANTRA AI — your personal intelligence workspace.">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>MANTRA AI</title>
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
-  <link rel="apple-touch-icon" href="./icon-512.png">
-  <link rel="stylesheet" href="./styles.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080808"><meta name="description" content="MANTRA AI — your personal intelligence workspace.">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>MANTRA AI</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png"><link rel="apple-touch-icon" href="./icon-512.png"><link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand-mark" aria-hidden="true">M</div>
-      <div class="brand-copy"><h1>MANTRA <span>AI</span></h1><p>Your personal intelligence workspace</p></div>
-      <span class="status"><i></i> CLOUD READY</span>
-    </header>
-    <main>
-      <section class="welcome">
-        <p class="eyebrow">WELCOME</p>
-        <h2>Think deeper.<br><span>Know more.</span></h2>
-        <p class="intro">Your personal AI workspace. Chat with MANTRA using your connected Gemini cloud engine.</p>
-      </section>
-      <section class="engine-panel" aria-label="Engine status">
-        <div class="section-heading"><h3>Intelligence engines</h3><span class="muted">Current build</span></div>
-        <div class="engine-grid">
-          <article class="engine-card"><div class="engine-icon">◈</div><h4>Local AI</h4><p>On-device models and GGUF runtime</p><span class="pill pending">Planned</span></article>
-          <article class="engine-card"><div class="engine-icon">⌁</div><h4>Cloud AI</h4><p>Gemini through secure server endpoint</p><span class="pill connected">Configured</span></article>
-          <article class="engine-card"><div class="engine-icon">▤</div><h4>Knowledge</h4><p>Document search and RAG</p><span class="pill pending">Planned</span></article>
-          <article class="engine-card"><div class="engine-icon">✳</div><h4>Memory</h4><p>Persistent personal memory</p><span class="pill pending">Planned</span></article>
-        </div>
-      </section>
-      <section class="chat-panel">
-        <div class="section-heading"><h3>Conversation</h3><span class="muted">MANTRA · Gemini</span></div>
-        <div class="message assistant"><div class="avatar">M</div><div><strong>MANTRA</strong><p>Namaste! I’m ready. Send a message to start your conversation.</p></div></div>
-        <form id="chat-form" class="composer">
-          <label class="sr-only" for="message-input">Message MANTRA</label>
-          <textarea id="message-input" rows="2" placeholder="Write a message…" maxlength="6000" required></textarea>
-          <button type="submit" aria-label="Send message">↑</button>
-        </form>
-        <p id="notice" class="notice" role="status">Ready to connect. Your API key stays on the server.</p>
-      </section>
-    </main>
-    <footer><span>MANTRA AI · PWA</span><span>Local shell · Cloud chat</span></footer>
-  </div>
-  <script src="./app.js"></script>
-</body>
-</html>
+<div class="app-shell">
+<header class="topbar"><div class="brand-mark" aria-hidden="true">M</div><div class="brand-copy"><h1>MANTRA <span>AI</span></h1><p>Your personal intelligence workspace</p></div><span class="status"><i></i> CLOUD READY</span></header>
+<main>
+<section class="welcome"><p class="eyebrow">WELCOME</p><h2>Think deeper.<br><span>Know more.</span></h2><p class="intro">Your personal AI workspace. Your chats are now saved privately on this device.</p></section>
+<section class="storage-strip"><span><i class="storage-dot"></i> On-device storage active</span><span id="storage-count">Loading saved data…</span></section>
+<section class="workspace">
+<aside class="sidebar">
+<div class="side-actions"><button id="new-chat" class="secondary-button">＋ New chat</button><button id="backup-export" class="icon-button" title="Export backup" aria-label="Export backup">↓</button><button id="backup-import-trigger" class="icon-button" title="Restore backup" aria-label="Restore backup">↑</button><input id="backup-file" type="file" accept="application/json,.json" hidden></div>
+<div class="side-heading">YOUR CHATS</div><div id="conversation-list" class="conversation-list"><p class="empty-small">Your saved conversations will appear here.</p></div>
+<div class="side-heading memory-heading">PERSONAL MEMORY</div><div class="memory-tools"><input id="memory-input" type="text" maxlength="500" placeholder="Remember something…"><button id="memory-add" class="secondary-button">Save</button></div><div id="memory-list" class="memory-list"></div>
+</aside>
+<section class="chat-panel">
+<div class="chat-header"><div><h3 id="chat-title">New conversation</h3><span class="muted">MANTRA · Gemini</span></div><button id="delete-chat" class="text-button" disabled>Delete chat</button></div>
+<div id="messages" class="messages"><div class="message assistant"><div class="avatar">M</div><div><strong>MANTRA</strong><p>Namaste! I’m ready. Start a conversation. Your messages will be saved automatically on this device.</p></div></div></div>
+<form id="chat-form" class="composer"><label class="sr-only" for="message-input">Message MANTRA</label><textarea id="message-input" rows="2" placeholder="Write a message…" maxlength="6000" required></textarea><button type="submit" aria-label="Send message">↑</button></form>
+<p id="notice" class="notice" role="status">Ready to connect. Your API key stays on the server.</p>
+</section>
+</section>
+</main>
+<footer><span>MANTRA AI · PWA</span><span>Private local chats · Cloud AI</span></footer>
+</div><script src="./app.js"></script>
+</body></html>
