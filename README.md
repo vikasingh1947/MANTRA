@@ -1,15 +1,28 @@
-# MANTRA AI — Phase 2 Files
+# MANTRA AI — PWA package
 
-Upload these files into the root of your `vikasingh1947/MANTRA` repository (keeping `api/chat.js` inside the `api/` folder) alongside your existing `index.html`, `styles.css`, and `icon-512.png`.
+## Included
+- `index.html`, `styles.css`, `app.js`
+- `manifest.webmanifest`, `service-worker.js`
+- `icon-512.png`
+- `api/chat.js` (existing Gemini server endpoint)
 
-## Included Files
-- `api/chat.js` — Serverless chat endpoint with CORS headers, `AbortController` timeout, input validation, and server-side system prompt
-- `app.js` — Frontend chat client with timeout, retry handling, and service-worker registration
-- `manifest.webmanifest` — PWA manifest pointing to `./icon-512.png`
-- `service-worker.js` — Offline app-shell cache that bypasses `/api/` requests
+## Deploy
+Upload the contents of this package into the root of `vikasingh1947/MANTRA`, preserving the `api/` folder. This package is intended for GitHub Pages frontend + Vercel API deployment.
 
-## Vercel Environment Variables
-- `AI_PROVIDER_API_KEY` — Your AI provider API key
-- `AI_PROVIDER_MODEL` — Model name (e.g., `gpt-4o-mini`)
-- `AI_PROVIDER_API_URL` — (Optional) Chat completions endpoint if not using OpenAI
-- `ALLOWED_ORIGIN` — (Optional) Defaults to `https://vikasingh1947.github.io`
+## Vercel environment variables
+- `GEMINI_API_KEY` — required; keep this only in Vercel Environment Variables.
+- `GEMINI_MODEL` — optional; set to a currently supported Gemini model ID.
+- `ALLOWED_ORIGINS` — optional comma-separated exact origins. Default: `https://vikasingh1947.github.io,https://mantra-ai-five.vercel.app`.
+
+Do not put API keys in `app.js`, HTML, or GitHub.
+
+## Current scope
+Cloud chat is connected through the Vercel endpoint. Service worker caches the PWA shell only; chat requests are never cached. Conversation history currently exists only in the open page session. Local models, persistent memory, document RAG, PIN lock and native Android packaging are not included in this PWA build.
+
+## Testing
+Serve/deploy over HTTPS (or localhost). Open browser developer tools and check:
+1. Manifest loads without errors.
+2. Service worker installs and activates.
+3. Reload once, then switch offline: the app shell should still open.
+4. Online chat should call the Vercel endpoint and return a reply.
+5. Offline chat should show a connection error; it is not an offline AI model.
