@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#080808"><meta name="description" content="MANTRA AI — your personal intelligence workspace.">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>MANTRA AI</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png"><link rel="apple-touch-icon" href="./icon-512.png"><link rel="stylesheet" href="./styles.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <div class="app-shell">
@@ -15,6 +16,7 @@
 <section class="workspace">
 <aside class="sidebar">
 <div class="side-actions"><button id="new-chat" class="secondary-button">＋ New chat</button><button id="backup-export" class="icon-button" title="Export backup" aria-label="Export backup">↓</button><button id="backup-import-trigger" class="icon-button" title="Restore backup" aria-label="Restore backup">↑</button><input id="backup-file" type="file" accept="application/json,.json" hidden></div>
+<div id="drive-controls" style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px"><button id="drive-connect" class="secondary-button" type="button">Connect Google Drive</button><button id="drive-sync" class="secondary-button" type="button">Sync now</button></div><p id="drive-backup-status" class="empty-small" role="status" style="margin:7px 2px">Cloud backup not connected.</p>
 <div class="side-heading">YOUR CHATS</div><div id="conversation-list" class="conversation-list"><p class="empty-small">Your saved conversations will appear here.</p></div>
 <div class="side-heading memory-heading">PERSONAL MEMORY</div><div class="memory-tools"><input id="memory-input" type="text" maxlength="500" placeholder="Remember something…"><button id="memory-add" class="secondary-button">Save</button></div><div id="memory-list" class="memory-list"></div>
 </aside>
@@ -27,5 +29,6 @@
 </section>
 </main>
 <footer><span>MANTRA AI · PWA</span><span>Private local chats · Cloud AI</span></footer>
-</div><script src="./app.js"></script>
+</div>
+<script src="./drive-backup.js"></script><script src="./app.js"></script>
 </body></html>
