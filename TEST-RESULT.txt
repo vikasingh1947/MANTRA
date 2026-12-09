@@ -1,0 +1,16 @@
+AUTOMATED TESTS — PASS
+- JavaScript syntax checks: crypto-core.js, vault-storage.js, vault-security-bridge.js, app.js, drive-vault.js, service-worker.js
+- Crypto tests: PIN / Recovery / Pattern envelopes unlock the same DEK
+- AES-GCM record round-trip, AAD/store binding, fresh IV
+- Encrypted v2 backup round-trip; wrong key and tampering rejected
+- PIN re-wrap preserves DEK; optional pattern envelope removal
+- Static integration: app scripts are wired; chat/memory CRUD uses vault API
+- Static integration: v1 backup import rejected; separate encrypted Drive v2 filename
+- Static integration: service-worker cache version and files updated
+
+NOT YET TESTED
+- Real browser IndexedDB runtime and full DOM/security-overlay flow
+- Android Chrome/PWA end-to-end flow on device
+- Google OAuth/Drive sync on the production origin
+
+This is an integration candidate, not a production-approved release.

@@ -1,0 +1,17 @@
+/* Encrypted-only Google Drive backup for MANTRA vault v2. */
+(() => {
+  "use strict";
+  const CLIENT_ID="934054811286-ko8muuouvg0t07utkkbgl429eje47rh7.apps.googleusercontent.com";
+  const SCOPE="https://www.googleapis.com/auth/drive.appdata", FILE_NAME="MANTRA-private-backup-v2.json";
+  const $=id=>document.getElementById(id), status=s=>{const e=$("drive-backup-status");if(e)e.textContent=s;};
+  let tokenClient=null,token=null,fileId=null,busy=false;
+  async function request(url,options={}){if(!token)throw new Error("Connect Google Drive first.");const r=await fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token}});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error?.message||`Google Drive error ${r.status}`);}return r.status===204?null:r.json();}
+  async function findFile(){const q=encodeURIComponent(`name='${FILE_NAME}' and trashed=false`);const r=await request(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&pageSize=10&fields=files(id,name,modifiedTime)`);return r.files?.[0]||null;}
+  async function upload(backup){const meta=fileId?{name:FILE_NAME}:{name:FILE_NAME,parents:["appDataFolder"]};const boundary="mantra_vault_v2_boundary";const body=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(backup)}\r\n--${boundary}--`;const url=fileId?`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=multipart&fields=id,name,modifiedTime`:"https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime";const r=await request(url,{method:fileId?"PATCH":"POST",headers:{"Content-Type":`multipart/related; boundary=${boundary}`},body});fileId=r.id;return r;}
+  async function sync(){if(busy)return;busy=true;try{status("Preparing encrypted vault backup…");const remote=await findFile(),stats=await MANTRA_VAULT.getStats();if(remote){fileId=remote.id;const localEmpty=stats.conversations===0&&stats.memories===0;if(localEmpty){const raw=await request(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);if(!confirm("An encrypted MANTRA v2 backup exists in Drive. Restore it on this device? It requires the same vault recovery key.")){status("Drive restore cancelled.");return;}await MANTRA_VAULT.restoreBackup(raw);status("Encrypted Drive backup restored. Reload MANTRA to refresh the chat list.");location.reload();return;}if(!confirm("An encrypted MANTRA v2 backup already exists. Replace it with this device's current encrypted backup?")){status("Drive sync cancelled; existing backup was not changed.");return;}}
+      const backup=await MANTRA_VAULT.makeBackup();await upload(backup);status("Encrypted v2 backup synced to Google Drive.");
+    }catch(e){status("Encrypted Drive sync paused: "+e.message);}finally{busy=false;}}
+  function connect(){if(!window.google?.accounts?.oauth2){status("Google sign-in library did not load. Refresh and retry.");return;}if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:r=>{if(r.error||!r.access_token){status("Google connection failed: "+(r.error||"No token"));return;}token=r.access_token;sync();}});tokenClient.requestAccessToken({prompt:""});}
+  $("drive-connect")?.addEventListener("click",connect);$("drive-sync")?.addEventListener("click",()=>token?sync():connect());
+  window.MANTRA_DRIVE_BACKUP={sync};
+})();
