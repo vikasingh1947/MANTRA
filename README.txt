@@ -1,12 +1,21 @@
-MANTRA AI — Google Drive Restore update
+MANTRA AI — Phase 3 Security Update
 
-Upload/replace these files in the GitHub repository root:
-1. index.html
-2. service-worker.js
-3. Add new file drive-restore.js
+Files in this package:
+- index.html (adds security.css and security.js; preserves Drive backup/restore and app.js)
+- security.js (4-digit PIN setup, PIN on each reopen, recovery key, lockout after 5 incorrect PIN attempts)
+- security.css (lock-screen styling)
+- service-worker.js (cache version v6; precaches the security files)
 
-Keep app.js, drive-backup.js, styles.css and manifest.webmanifest unchanged.
+INSTALL
+1. Open your GitHub repository: vikasingh1947/MANTRA.
+2. Upload and replace index.html and service-worker.js.
+3. Upload security.js and security.css as new files in the repository root.
+4. Commit all four files together, then open the Pages app and refresh once.
+5. Create your PIN and save the displayed Recovery Key somewhere safe. The key is shown only during setup and after recovery.
 
-This adds a dedicated Restore from Google Drive button. It searches the appDataFolder for MANTRA-private-backup.json and merges the backup into local IndexedDB. Existing local chats and memories are preserved; for matching chat IDs, the newer updatedAt copy wins. It reloads MANTRA after restore.
-
-After upload, close MANTRA completely and reopen the website/PWA. Do not clear browser/site storage during the test. The ↓ and ↑ buttons remain local JSON export/import; use the new named Restore button for Drive.
+IMPORTANT
+- Existing app.js, chats, memories, Drive backup and Drive restore files are not changed by this package.
+- The PIN/recovery verifier is stored in a separate local IndexedDB database on this browser/device. It is not synced to Google Drive. Each browser/device sets its own PIN.
+- This is an app access gate, not encryption of the chat database. It does not protect against someone with developer-tools/device-level access. Full at-rest encryption and Android Keystore require a later dedicated implementation.
+- Do not clear MANTRA site storage or uninstall the PWA as a way to test this update. That can remove local chat data and the local security record.
+- Keep the Recovery Key private. Anyone with it can reset the PIN.
