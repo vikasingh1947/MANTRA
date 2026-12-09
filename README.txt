@@ -1,21 +1,19 @@
-MANTRA AI — Phase 3 Security Update
+MANTRA AI - PIN + Pattern Lock update
 
-Files in this package:
-- index.html (adds security.css and security.js; preserves Drive backup/restore and app.js)
-- security.js (4-digit PIN setup, PIN on each reopen, recovery key, lockout after 5 incorrect PIN attempts)
-- security.css (lock-screen styling)
-- service-worker.js (cache version v6; precaches the security files)
+This update adds optional 3x3 pattern unlock alongside the existing 4-digit PIN.
+Existing Recovery Key and 5-attempt lockout are retained. Pattern is stored as a salted PBKDF2 verifier in the separate mantra-security-v1 IndexedDB database. It does NOT encrypt chat data.
 
-INSTALL
-1. Open your GitHub repository: vikasingh1947/MANTRA.
-2. Upload and replace index.html and service-worker.js.
-3. Upload security.js and security.css as new files in the repository root.
-4. Commit all four files together, then open the Pages app and refresh once.
-5. Create your PIN and save the displayed Recovery Key somewhere safe. The key is shown only during setup and after recovery.
+IMPORTANT: Back up your MANTRA chats before updating. Do not clear browser/site data.
 
-IMPORTANT
-- Existing app.js, chats, memories, Drive backup and Drive restore files are not changed by this package.
-- The PIN/recovery verifier is stored in a separate local IndexedDB database on this browser/device. It is not synced to Google Drive. Each browser/device sets its own PIN.
-- This is an app access gate, not encryption of the chat database. It does not protect against someone with developer-tools/device-level access. Full at-rest encryption and Android Keystore require a later dedicated implementation.
-- Do not clear MANTRA site storage or uninstall the PWA as a way to test this update. That can remove local chat data and the local security record.
-- Keep the Recovery Key private. Anyone with it can reset the PIN.
+GitHub repository: vikasingh1947/MANTRA
+Upload these 3 files to the repository root:
+1) Replace security.js
+2) Add security.css
+3) Replace service-worker.js
+
+No changes are needed to index.html: the current version already loads security.css and security.js.
+After committing, open the PWA/site, refresh once, then close and reopen it. The login screen will show PIN and Pattern. Select "Set up Pattern" and verify your current PIN; draw and confirm a pattern with at least 4 dots.
+
+Keep your current Recovery Key safe. Pattern is an additional unlock option; Recovery Key continues to reset the PIN and produces a fresh Recovery Key. Re-set a new pattern after PIN recovery if desired.
+
+Technical note: This is a PWA access lock, not database encryption or Android Keystore. Do not forget both the PIN and Recovery Key. Avoid clearing site data.
