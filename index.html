@@ -33,9 +33,15 @@
 <script>
 (()=>{
  const fallback=document.getElementById("mantra-startup-fallback");
+ const lockIsReady=()=>{
+  const lock=document.getElementById("mantra-lock");
+  return !!(document.body.classList.contains("mantra-security-ready")||
+    lock?.querySelector("#ml-content input, #ml-content button")||
+    lock?.querySelector("#ml-security-retry"));
+ };
  const hide=()=>{fallback.hidden=true;fallback.style.display="none";};
  const show=()=>{
-  if(document.body.classList.contains("mantra-security-ready")||document.getElementById("mantra-lock"))return;
+  if(lockIsReady())return;
   fallback.hidden=false;fallback.style.display="grid";
  };
  document.getElementById("mantra-startup-retry").addEventListener("click",()=>location.reload());
@@ -44,6 +50,7 @@
  });
  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
  window.addEventListener("mantra:security-unlocked",hide);
- setTimeout(show,9000);
+ // A lock overlay that only says "Checking..." is not a completed security screen.
+ setTimeout(show,12000);
 })();
 </script></body></html>
