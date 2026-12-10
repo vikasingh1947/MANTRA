@@ -6,7 +6,17 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>MANTRA AI</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png"><link rel="apple-touch-icon" href="./icon-512.png"><style>.app-shell{visibility:hidden}body.mantra-security-ready .app-shell{visibility:visible}</style><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./security.css"><link rel="stylesheet" href="./phase4-ui.css">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-</head><body><div class="app-shell">
+</head><body>
+<div id="mantra-startup-fallback" hidden style="position:fixed;inset:0;z-index:100000;background:#050505;color:#f5f5f5;padding:24px;display:none;place-items:center;font-family:system-ui;text-align:center">
+ <div style="width:min(100%,390px);padding:26px 22px;background:#111;border:1px solid #303030;border-radius:16px">
+  <div style="font-size:26px;font-weight:800;margin-bottom:12px">M</div>
+  <h2 style="margin:0 0 14px">MANTRA <span style="color:#e53935">AI</span></h2>
+  <h3>Security startup did not respond</h3>
+  <p style="color:#aaa;line-height:1.5">The PIN security screen could not start. Your existing chats and vault data have not been changed. Reload to retry securely.</p>
+  <button type="button" id="mantra-startup-retry" style="width:100%;padding:12px;border:0;border-radius:8px;background:#e53935;color:white;font-weight:700">Reload securely</button>
+ </div>
+</div>
+<div class="app-shell">
 <header class="topbar"><div class="brand-mark" aria-hidden="true">M</div><div class="brand-copy"><h1>MANTRA <span>AI</span></h1><p>Your personal intelligence workspace</p></div><button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Open menu" aria-expanded="false">☰ Menu</button><span class="status"><i></i> PRIVATE VAULT</span></header>
 <main><section class="welcome"><p class="eyebrow">WELCOME</p><h2>Think deeper.<br><span>Know more.</span></h2><p class="intro">Your personal AI workspace. Chats and memories are protected with an encrypted on-device vault.</p></section>
 <section class="storage-strip"><span><i class="storage-dot"></i> Encrypted on-device storage</span><span id="storage-count">Waiting for unlock…</span></section>
@@ -19,4 +29,21 @@
 <div id="messages" class="messages"><div class="message assistant"><div class="avatar">M</div><div><strong>MANTRA</strong><p>Unlock your vault to continue.</p></div></div></div>
 <form id="chat-form" class="composer"><label class="sr-only" for="message-input">Message MANTRA</label><textarea id="message-input" rows="2" placeholder="Write a message…" maxlength="6000" required></textarea><button type="submit" aria-label="Send message">↑</button></form><p id="notice" class="notice" role="status">Waiting for device security unlock…</p></section></section></main>
 <footer><span>MANTRA AI · PWA</span><span>Encrypted local vault · Encrypted cloud backup</span></footer></div>
-<script src="./crypto-core.js"></script><script src="./vault-storage.js"></script><script src="./security.js"></script><script src="./vault-security-bridge.js"></script><script src="./app.js"></script><script src="./drive-vault.js"></script><script src="./phase4-ui.js"></script></body></html>
+<script src="./crypto-core.js"></script><script src="./vault-storage.js"></script><script src="./security.js"></script><script src="./vault-security-bridge.js"></script><script src="./app.js"></script><script src="./drive-vault.js"></script><script src="./phase4-ui.js"></script>
+<script>
+(()=>{
+ const fallback=document.getElementById("mantra-startup-fallback");
+ const hide=()=>{fallback.hidden=true;fallback.style.display="none";};
+ const show=()=>{
+  if(document.body.classList.contains("mantra-security-ready")||document.getElementById("mantra-lock"))return;
+  fallback.hidden=false;fallback.style.display="grid";
+ };
+ document.getElementById("mantra-startup-retry").addEventListener("click",()=>location.reload());
+ const observer=new MutationObserver(()=>{
+  if(document.getElementById("mantra-lock")||document.body.classList.contains("mantra-security-ready"))hide();
+ });
+ observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+ window.addEventListener("mantra:security-unlocked",hide);
+ setTimeout(show,9000);
+})();
+</script></body></html>
