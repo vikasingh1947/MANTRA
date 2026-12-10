@@ -1,4 +1,4 @@
-const CACHE_NAME="mantra-pwa-v10-phase4-menu-fix";
+const CACHE_NAME="mantra-pwa-v11-security-diagnostics";
 const APP_SHELL=["./","./index.html","./styles.css","./security.css","./phase4-ui.css","./crypto-core.js","./vault-storage.js","./vault-security-bridge.js","./security.js","./app.js","./drive-vault.js","./phase4-ui.js","./manifest.webmanifest","./icon-512.png"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)));self.skipWaiting();});
 self.addEventListener("activate",event=>{event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith("mantra-")&&key!==CACHE_NAME).map(key=>caches.delete(key)));await self.clients.claim();})());});
