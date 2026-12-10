@@ -1,4 +1,4 @@
-const CACHE_NAME="mantra-pwa-v13-absolute-cache-urls";
+const CACHE_NAME="mantra-pwa-v14-security-gate";
 const APP_SHELL=["./","./index.html","./styles.css","./security.css","./phase4-ui.css","./crypto-core.js","./vault-storage.js","./vault-security-bridge.js","./security.js","./app.js","./drive-vault.js","./phase4-ui.js","./manifest.webmanifest","./icon-512.png"];
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
