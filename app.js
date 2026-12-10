@@ -201,10 +201,23 @@
     }
   }
 
+  let securityGatePassed=false;
   window.addEventListener("mantra:security-unlocked",e=>{
+    securityGatePassed=true;
+    document.body.classList.add("mantra-security-ready");
     const d=e.detail||{};
     vaultUnlock(d.method||"pin",d.secret||"").catch(err=>{notice.textContent="Vault setup error: "+err.message;});
   },{once:true});
+
+  // Fail closed if security.js did not load: never expose the chat UI without the PIN gate.
+  setTimeout(()=>{
+    if(securityGatePassed||document.getElementById("mantra-lock"))return;
+    const lock=document.createElement("div");
+    lock.id="mantra-lock";
+    lock.innerHTML='<div class="ml-card"><div class="ml-mark">M</div><h2>MANTRA <span>AI</span></h2><h3>Security check unavailable</h3><p>PIN protection did not start. Your local data has not been changed. Reload MANTRA or check your connection.</p><button class="ml-btn" id="ml-security-retry" type="button">Reload securely</button></div>';
+    document.body.append(lock);
+    lock.querySelector("#ml-security-retry").onclick=()=>location.reload();
+  },8000);
 
   $("new-chat").addEventListener("click",()=>{if(!busy){showWelcome();input.focus();}});
   $("delete-chat").addEventListener("click",async()=>{
