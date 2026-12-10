@@ -4,7 +4,16 @@
   const DB='mantra-security-v1', STORE='credentials', ITERATIONS=210000;
   let credential=null, busy=false, patternTrail=[], patternMode='';
   const enc=new TextEncoder();
-  const openDB=()=>new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+  const openDB=()=>new Promise((resolve,reject)=>{
+    let settled=false;
+    const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);fn(value)};
+    const r=indexedDB.open(DB,1);
+    const timer=setTimeout(()=>finish(reject,new Error('Device security storage check timed out. Close other MANTRA tabs and retry.')),8000);
+    r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'});};
+    r.onblocked=()=>finish(reject,new Error('Security database is blocked by another MANTRA tab. Close other MANTRA tabs, then Retry. Your saved data is untouched.'));
+    r.onerror=()=>finish(reject,r.error||new Error('Could not open device security storage.'));
+    r.onsuccess=()=>{const db=r.result;if(settled){db.close();return;}db.onversionchange=()=>db.close();finish(resolve,db);};
+  });
   async function read(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).get('main');r.onsuccess=()=>{db.close();resolve(r.result||null)};r.onerror=()=>{db.close();reject(r.error)}})}
   async function write(v){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(v);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
   const bytes=n=>crypto.getRandomValues(new Uint8Array(n)), b64=b=>btoa(String.fromCharCode(...b)), unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -37,6 +46,7 @@
   async function resetPin(c){render(c,`<h3>Create a new PIN</h3>${field('ml-pin','New 4-digit PIN','password','4')}${field('ml-confirm','Confirm new PIN','password','4')}${err}${btn('ml-reset','Save new PIN')}`);c.querySelector('#ml-reset').onclick=async()=>{const p=c.querySelector('#ml-pin').value,q=c.querySelector('#ml-confirm').value;if(!/^\d{4}$/.test(p)||p!==q){say(c,'Valid 4-digit matching PIN enter karo.');return}const salt=bytes(16);credential.pinSalt=b64(salt);credential.pinHash=await hash(p,salt);credential.failedAttempts=0;credential.lockUntil=0;credential.lockLevel=0;const key=newRecovery(),rs=bytes(16);credential.recoverySalt=b64(rs);credential.recoveryHash=await hash(key.replace(/-/g,''),rs);await recoveryDisplay(c,key,credential,false)}}
   async function start(){
     const c=overlay();
+    render(c,'<h3>Checking device security…</h3><p>MANTRA is checking the PIN lock on this device. Please wait.</p>');
     const showStartupError=(title,message)=>{
       render(c,`<h3>${title}</h3><p id="ml-start-error"></p><p class="ml-hint">Aapka existing chat/vault data delete nahi kiya gaya hai.</p>${btn('ml-retry','Retry security check')}`);
       const detail=c.querySelector('#ml-start-error');if(detail)detail.textContent=message;
