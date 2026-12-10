@@ -277,7 +277,7 @@
   });
 
   if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
-    window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(e=>console.warn("Service worker registration failed",e)));
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update check failed",e)));
   }
 
   // Security overlay dispatches this event only after the existing PIN gate succeeds.
