@@ -47,7 +47,7 @@
   async function restoreBackup(backup){requireKey();const data=await CRYPTO().decryptBackup(dek,backup),existing=await request(db.transaction("vaultRecords","readonly").objectStore("vaultRecords").getAll()),staged=[];for(const [store,items] of [["conversations",data.conversations],["memories",data.memories]])for(const item of items){if(!item||typeof item.id!=="string")throw new Error("Backup contains an invalid record.");const enc=await CRYPTO().encryptRecord(dek,store,item.id,item);enc.key=keyFor(store,item.id);staged.push(enc);}const tx=db.transaction("vaultRecords","readwrite"),os=tx.objectStore("vaultRecords");existing.forEach(x=>os.delete(x.key));staged.forEach(x=>os.put(x));await txDone(tx);}
   async function restorePortableBackup(backup,recoveryKey,devicePin){
     if(!backup?.vaultRecovery||backup.vaultRecovery.schema!==1||!backup.vaultRecovery.envelope)throw new Error("This backup has no phone-migration recovery envelope. Export a fresh backup from the old phone.");
-    if(typeof devicePin!=="string"||!/^\\d{4}$/.test(devicePin))throw new Error("Enter the same 4-digit PIN used to unlock this phone.");
+    if(typeof devicePin!=="string"||!/^\d{4}$/.test(devicePin))throw new Error("Enter the same 4-digit PIN used to unlock this phone.");
     const recoveryMeta={schema:1,envelopes:{recovery:backup.vaultRecovery.envelope}};
     const nextDek=await CRYPTO().unlockVault(String(recoveryKey||"").trim().toUpperCase(),recoveryMeta,"recovery");
     const nextMeta=await CRYPTO().addUnlockMethod(nextDek,recoveryMeta,devicePin,"pin");
