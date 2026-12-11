@@ -136,7 +136,7 @@
   }
 
   async function vaultUnlock(method,secret){
-    if(method==="pin"&&/^\\d{4}$/.test(secret||""))activeVaultPin=secret;
+    if(method==="pin"&&/^\d{4}$/.test(secret||""))activeVaultPin=secret;
     await MANTRA_VAULT.init();const info=MANTRA_VAULT.getMetadata();
     if(!info){
       let pin=secret,pattern=null;
