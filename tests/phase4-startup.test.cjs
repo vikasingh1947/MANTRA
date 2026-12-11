@@ -10,7 +10,7 @@ assert.match(app, /function showVaultFailure\(error\)/);
 assert.match(app, /vaultUnlock\(d\.method\|\|"pin",d\.secret\|\|""\)\.catch\(showVaultFailure\)/);
 assert.match(app, /if\(securityGatePassed\)return/);
 assert.doesNotMatch(app, /addEventListener\("mantra:security-unlocked",[\s\S]*?\{once:true\}/);
-assert.match(bridge, /security\\.js calls this only after a verified unlock/);
+assert.match(bridge, /security\.js calls this only after a verified unlock/);
 assert.match(bridge, /if\(notified\)return/);
 assert.doesNotMatch(bridge, /new MutationObserver/);
 assert.match(vault, /Vault database open timed out/);
