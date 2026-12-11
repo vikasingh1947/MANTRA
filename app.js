@@ -191,9 +191,23 @@
       }
       await startApp();
     }catch(e){
-      notice.textContent="Encrypted vault unlock failed. Use the Vault Recovery Key or retry your PIN.";
-      alert("Vault unlock failed: "+e.message);
+      throw new Error("Encrypted vault unlock failed: "+(e?.message||"Unknown error"));
     }
+  }
+
+  function showVaultFailure(error){
+    ready=false;
+    document.body.classList.remove("mantra-security-ready");
+    let layer=document.getElementById("mantra-vault-startup-error");
+    if(!layer){
+      layer=document.createElement("div");
+      layer.id="mantra-vault-startup-error";
+      layer.style.cssText="position:fixed;inset:0;z-index:100001;background:#050505;color:#f5f5f5;display:grid;place-items:center;padding:20px;font-family:system-ui";
+      layer.innerHTML='<section style="width:min(100%,390px);padding:24px;background:#111;border:1px solid #333;border-radius:14px;text-align:center"><h2>MANTRA vault could not open</h2><p id="mantra-vault-startup-message" style="color:#aaa;line-height:1.5"></p><p style="color:#888;font-size:12px">Your existing chats and vault records have not been deleted. Retry by reopening the secure PIN screen.</p><button id="mantra-vault-startup-retry" type="button" style="width:100%;padding:12px;border:0;border-radius:8px;background:#e53935;color:white;font-weight:700">Retry securely</button></section>';
+      document.body.append(layer);
+      layer.querySelector("#mantra-vault-startup-retry").addEventListener("click",()=>location.reload());
+    }
+    layer.querySelector("#mantra-vault-startup-message").textContent=error?.message||"Vault initialization failed. Reload and unlock again.";
   }
 
   // Phase 4: finish migration cleanup BEFORE reading conversations or memories.
@@ -211,17 +225,18 @@
       if(conversations.length)await loadConversation(conversations[0].id);
       if(!meta?.migration?.legacyCleanupPending)notice.textContent="Encrypted vault ready.";
     }catch(e){
-      ready=false;notice.textContent="Vault error: "+e.message;
+      showVaultFailure(new Error("Vault startup failed: "+(e?.message||"Unknown error")));
     }
   }
 
   let securityGatePassed=false;
   window.addEventListener("mantra:security-unlocked",e=>{
+    if(securityGatePassed)return;
     securityGatePassed=true;
     document.body.classList.add("mantra-security-ready");
     const d=e.detail||{};
-    vaultUnlock(d.method||"pin",d.secret||"").catch(err=>{notice.textContent="Vault setup error: "+err.message;});
-  },{once:true});
+    vaultUnlock(d.method||"pin",d.secret||"").catch(showVaultFailure);
+  });
 
   // Fail closed if security.js did not load: never expose the chat UI without the PIN gate.
   setTimeout(()=>{
