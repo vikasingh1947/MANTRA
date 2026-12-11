@@ -7,12 +7,15 @@
 <title>MANTRA AI</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png"><link rel="apple-touch-icon" href="./icon-512.png"><style>.app-shell{visibility:hidden}body.mantra-security-ready .app-shell{visibility:visible}</style><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./security.css"><link rel="stylesheet" href="./phase4-ui.css">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head><body>
+<script>
+(()=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"HTML loaded",error:""};window.addEventListener("error",e=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"JavaScript error",error:String(e.message||"Script failed")+(e.filename?" · "+e.filename.split("/").pop():"")};});window.addEventListener("unhandledrejection",e=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"Unhandled promise rejection",error:String(e.reason?.message||e.reason||"Unknown promise error")};});})();
+</script>
 <div id="mantra-startup-fallback" hidden style="position:fixed;inset:0;z-index:100000;background:#050505;color:#f5f5f5;padding:24px;display:none;place-items:center;font-family:system-ui;text-align:center">
  <div style="width:min(100%,390px);padding:26px 22px;background:#111;border:1px solid #303030;border-radius:16px">
   <div style="font-size:26px;font-weight:800;margin-bottom:12px">M</div>
   <h2 style="margin:0 0 14px">MANTRA <span style="color:#e53935">AI</span></h2>
   <h3>Security startup did not respond</h3>
-  <p style="color:#aaa;line-height:1.5">The PIN security screen could not start. Your existing chats and vault data have not been changed. Reload to retry securely.</p>
+  <p id="mantra-startup-detail" style="color:#aaa;line-height:1.5">The PIN security screen could not start. Your existing chats and vault data have not been changed. Reload to retry securely.</p>
   <button type="button" id="mantra-startup-retry" style="width:100%;padding:12px;border:0;border-radius:8px;background:#e53935;color:white;font-weight:700">Reload securely</button>
  </div>
 </div>
@@ -42,6 +45,9 @@
  const hide=()=>{fallback.hidden=true;fallback.style.display="none";};
  const show=()=>{
   if(lockIsReady())return;
+  const diagnostic=window.__MANTRA_STARTUP_DIAGNOSTIC||{};
+  const detail=document.getElementById("mantra-startup-detail");
+  if(detail&&diagnostic.error)detail.textContent="Startup failed at "+(diagnostic.stage||"unknown stage")+": "+diagnostic.error+". Your existing chats and vault data have not been changed. Reload to retry securely.";
   fallback.hidden=false;fallback.style.display="grid";
  };
  document.getElementById("mantra-startup-retry").addEventListener("click",()=>location.reload());
