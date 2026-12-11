@@ -37,6 +37,7 @@ assert.match(drive, /MANTRA_GET_ACTIVE_VAULT_PIN\?\.\(\)/);
 console.log("Phase 4 Drive restore keeps device-lock PIN and vault PIN aligned: PASS");
 
 assert.match(bridge, /target\.id==="ml-create"\|\|target\.id==="ml-reset"/);
+assert.doesNotMatch(bridge, /target\.id==="ml-saved"/);
 assert.match(app, /Device PIN changed or does not match the vault/);
 assert.match(app, /MANTRA_VAULT\.rewrap\(secret,"pin"\)/);
 console.log("Phase 4 setup/reset PIN capture and vault re-enrollment tests: PASS");
