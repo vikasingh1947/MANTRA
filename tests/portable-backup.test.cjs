@@ -1,34 +1,49 @@
 "use strict";
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const { IDBFactory } = require("fake-indexeddb");
 if (!globalThis.crypto?.subtle) throw new Error("WebCrypto is unavailable in this Node runtime.");
-const vault = require("../crypto-core.js");
+const cryptoCore = require("../crypto-core.js");
+const storageSource = fs.readFileSync(require.resolve("../vault-storage.js"), "utf8");
+
+function makeDevice() {
+  const window = { MANTRA_VAULT_CRYPTO: cryptoCore };
+  const context = {
+    window, indexedDB: new IDBFactory(), crypto: globalThis.crypto,
+    TextEncoder, TextDecoder, Uint8Array, Date, Promise, JSON, Error,
+    structuredClone, setTimeout, clearTimeout, btoa, atob
+  };
+  context.globalThis = context;
+  vm.runInNewContext(storageSource, context, { filename: "vault-storage.js" });
+  return window.MANTRA_VAULT;
+}
 
 (async () => {
-  const oldPin = "4826";
-  const newPin = "7319";
-  const recoveryKey = "ABCD-EFGH-JKLM-NPQR-STUV";
-  const created = await vault.createVault(oldPin, recoveryKey, null);
+  const oldDevice = makeDevice();
+  await oldDevice.init();
+  await oldDevice.activate("4826", "ABCD-EFGH-JKLM-NPQR-STUV", null);
   const conversations = [{ id: "chat-1", title: "Migration test", messages: [{ role: "user", content: "Preserve this chat" }] }];
-  const memories = [{ id: "memory-1", text: "Keep this memory" }];
-  const backup = await vault.encryptBackup(created.dek, conversations, memories);
-  backup.vaultRecovery = { schema: 1, envelope: created.metadata.envelopes.recovery };
+  const memories = [{ id: "memory-1", text: "Keep this memory", createdAt: "2026-12-11T00:00:00.000Z" }];
+  await oldDevice.put("conversations", conversations[0]);
+  await oldDevice.put("memories", memories[0]);
+  const backup = await oldDevice.makeBackup();
+  assert.equal(backup.vaultRecovery?.schema, 1, "portable recovery envelope is exported");
 
-  const recoveryMetadata = { schema: 1, envelopes: { recovery: backup.vaultRecovery.envelope } };
-  const restoredDek = await vault.unlockVault(recoveryKey, recoveryMetadata, "recovery");
-  assert.deepEqual([...restoredDek], [...created.dek]);
+  const newDevice = makeDevice();
+  await newDevice.init();
+  const restoredCounts = await newDevice.restorePortableBackup(backup, "ABCD-EFGH-JKLM-NPQR-STUV", "7319");
+  assert.deepEqual(JSON.parse(JSON.stringify(restoredCounts)), { conversations: 1, memories: 1 });
+  assert.deepEqual(JSON.parse(JSON.stringify(await newDevice.all("conversations"))), conversations);
+  assert.deepEqual(JSON.parse(JSON.stringify(await newDevice.all("memories"))), memories);
 
-  const nextMetadata = await vault.addUnlockMethod(restoredDek, recoveryMetadata, newPin, "pin");
-  const nextDek = await vault.unlockVault(newPin, nextMetadata, "pin");
-  assert.deepEqual([...nextDek], [...created.dek]);
+  newDevice.lock();
+  await newDevice.unlock("7319", "pin");
+  assert.deepEqual(JSON.parse(JSON.stringify(await newDevice.all("conversations"))), conversations);
+  assert.deepEqual(JSON.parse(JSON.stringify(await newDevice.all("memories"))), memories);
 
-  const restored = await vault.decryptBackup(nextDek, backup);
-  assert.deepEqual(restored.conversations, conversations);
-  assert.deepEqual(restored.memories, memories);
-
-  await assert.rejects(() => vault.unlockVault("WRONG-RECOVERY-KEY", recoveryMetadata, "recovery"));
-  await assert.rejects(() => vault.unlockVault("0000", nextMetadata, "pin"));
-
-  const record = await vault.encryptRecord(nextDek, "conversations", "chat-1", conversations[0]);
-  assert.deepEqual(await vault.decryptRecord(nextDek, "conversations", record), conversations[0]);
-  console.log("PASS: encrypted portable backup, recovery-key unwrap, new-device PIN rewrap, wrong-key rejection, record integrity.");
+  const badDevice = makeDevice();
+  await badDevice.init();
+  await assert.rejects(() => badDevice.restorePortableBackup(backup, "WRONG-RECOVERY-KEY", "7319"));
+  console.log("PASS: IndexedDB cross-device restore, recovery-key unwrap, new-device PIN rewrap, reload unlock, and wrong-key rejection.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
