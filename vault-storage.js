@@ -35,6 +35,19 @@
     metadata=await request(db.transaction("vaultMeta","readonly").objectStore("vaultMeta").get("metadata"));
     return {initialized:!!metadata?.value};
   }
+  async function saveMeta(value){
+    const tx=db.transaction("vaultMeta","readwrite");
+    tx.objectStore("vaultMeta").put({key:"metadata",value});
+    await txDone(tx);
+    metadata={value};
+  }
+  async function readLegacy(){
+    const [conversations,memories]=await Promise.all([
+      request(db.transaction("conversations","readonly").objectStore("conversations").getAll()),
+      request(db.transaction("memories","readonly").objectStore("memories").getAll())
+    ]);
+    return {conversations,memories};
+  }
   const keyFor=(store,id)=>store+":"+id;
   async function readEncrypted(store,id){return request(db.transaction("vaultRecords","readonly").objectStore("vaultRecords").get(keyFor(store,id)));}
   async function stageMigration(){
