@@ -157,7 +157,16 @@
       if(!pin)return;if(!activeVaultPin)activeVaultPin=pin;await recoverySetup(pin,pattern);return;
     }
     try{
-      if(method==="pin")await MANTRA_VAULT.unlock(secret,"pin");
+      if(method==="pin"){
+        activeVaultPin=secret;
+        try{await MANTRA_VAULT.unlock(secret,"pin");}
+        catch{
+          const key=prompt("Device PIN changed or does not match the vault. Enter your Vault Recovery Key to re-wrap the vault with this PIN:");
+          if(!key)return;
+          await MANTRA_VAULT.unlock(key.trim().toUpperCase(),"recovery");
+          await MANTRA_VAULT.rewrap(secret,"pin");
+        }
+      }
       else if(method==="pattern"&&secret){
         try{await MANTRA_VAULT.unlock(secret,"pattern");}
         catch{
