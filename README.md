@@ -26,7 +26,7 @@ Keep the existing `security.js`, `security.css`, `styles.css`, `manifest.webmani
 - The app requires the user to save the new Vault Recovery Key and download an encrypted v2 backup before clearing legacy plaintext stores.
 - Old `formatVersion: 1` JSON backups are not imported automatically. The old Google Drive v1 backup filename is not read, overwritten, or deleted.
 - Google Drive uses a separate `MANTRA-private-backup-v2.json` file and stores encrypted v2 data only.
-- Encrypted v2 restore requires the same vault key. Cross-device key transfer / first-time vault enrollment on a second device is not included.
+- Same-device encrypted v2 restore uses the existing vault key. Portable cross-device migration is supported by fresh exports containing a `vaultRecovery` envelope; it re-wraps the data key using the new device's PIN and the old Vault Recovery Key.
 - Pattern unlock is supported as a vault envelope once it is enrolled through a successful pattern unlock plus PIN verification. PIN and Vault Recovery Key remain the fallback paths.
 
 ## Moving MANTRA to a new phone (portable v2 backup)
@@ -55,16 +55,16 @@ The static integration tests and crypto tests do not replace a real browser/Andr
 1. Open the staging build over HTTPS; verify existing PIN gate.
 2. First activation: save Vault Recovery Key, download encrypted backup, confirm, and check chats/memories still appear.
 3. Reload, unlock with PIN, then lock/reopen and verify data.
-4. Verify pattern unlock (where enrolled), wrong PIN, and Vault Recovery Key recovery.
+4. Verify pattern unlock (where enrolled), wrong PIN, device-PIN reset followed by Vault Recovery Key re-wrap, and Vault Recovery Key recovery.
 5. Add/edit/delete chats and memories; inspect IndexedDB `vaultRecords` and verify no plaintext chat text is present there.
 6. Export v2, restore v2 with the same vault key, reject a v1 backup.
-7. Connect Google Drive and confirm only `MANTRA-private-backup-v2.json` is created/updated; old v1 file remains untouched.
+7. Connect Google Drive on both an existing vault and a fresh device; verify portable restore with the old Vault Recovery Key and current device PIN. Confirm only `MANTRA-private-backup-v2.json` is created/updated; old v1 file remains untouched.
 8. Test offline reload and service-worker cache update.
 
 ## Known limitations / safety notes
 
 - Browser/PWA encryption protects data at rest in the app's IndexedDB; it does not protect against a compromised browser, malicious same-origin script, rooted device, or an unlocked session inspected by hostile code.
 - PIN-only wrapping is constrained by PIN entropy; keep the high-entropy Vault Recovery Key safe and offline.
-- Existing security PIN reset and the Vault Recovery Key are separate recovery systems. If the device PIN is reset, use the Vault Recovery Key to unlock the vault and then re-enrol the new PIN from the app's vault settings (not included in this candidate UI). Do not lose the Vault Recovery Key.
+- The device-lock Recovery Key and Vault Recovery Key are separate credentials. If the device PIN changes, MANTRA asks for the Vault Recovery Key, unlocks the existing data key, and re-wraps it with the new device PIN. Do not lose the Vault Recovery Key.
 - Native Android Keystore/APK encryption is outside Phase 4 PWA scope.
 - Do not upload the ZIP itself as an app file. Extract it and copy the listed files into the repository root on a staging branch first.
