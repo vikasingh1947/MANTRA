@@ -29,6 +29,16 @@ Keep the existing `security.js`, `security.css`, `styles.css`, `manifest.webmani
 - Encrypted v2 restore requires the same vault key. Cross-device key transfer / first-time vault enrollment on a second device is not included.
 - Pattern unlock is supported as a vault envelope once it is enrolled through a successful pattern unlock plus PIN verification. PIN and Vault Recovery Key remain the fallback paths.
 
+## Moving MANTRA to a new phone (portable v2 backup)
+
+1. On the old phone, open MANTRA, unlock the vault, and choose **Export encrypted backup**. Use a fresh export made after the portable-backup update; it must contain a `vaultRecovery` envelope.
+2. Keep the exported JSON file and the Vault Recovery Key separately. Never share either with anyone.
+3. On the new phone, open the same MANTRA deployment, complete the device PIN setup, and unlock the app.
+4. Import the fresh v2 JSON backup. When prompted, enter the old phone's Vault Recovery Key. The app re-wraps the same data-encryption key with the new phone's 4-digit device PIN, then restores chats and memories.
+5. Confirm the expected chats and memories are present on the new phone before clearing or resetting the old phone.
+
+**Important:** Older v2 exports created before the `vaultRecovery` field was added cannot be used for first-time migration to a different phone. Keep the old phone intact until the new phone shows the restored data. The recovery envelope is encrypted under the high-entropy Vault Recovery Key; the recovery key itself is not stored in the backup.
+
 ## Test
 
 Node.js 18+:
