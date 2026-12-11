@@ -17,5 +17,7 @@ jobs:
           for file in *.js api/*.js; do
             [ -f "$file" ] && node --check "$file"
           done
+      - name: Install IndexedDB test dependency
+        run: npm install --no-save fake-indexeddb
       - name: Test encrypted portable backup flow
         run: node tests/portable-backup.test.cjs
