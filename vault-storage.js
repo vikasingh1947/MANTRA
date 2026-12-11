@@ -43,8 +43,21 @@
   async function put(store,value){requireKey();if(!value||typeof value.id!=="string")throw new Error("Record ID is required.");const r=await CRYPTO().encryptRecord(dek,store,value.id,value);r.key=keyFor(store,value.id);const tx=db.transaction("vaultRecords","readwrite");tx.objectStore("vaultRecords").put(r);await txDone(tx);return value;}
   async function remove(store,id){requireKey();const tx=db.transaction("vaultRecords","readwrite");tx.objectStore("vaultRecords").delete(keyFor(store,id));await txDone(tx);}
   async function clear(store){requireKey();const records=await request(db.transaction("vaultRecords","readonly").objectStore("vaultRecords").getAll()),tx=db.transaction("vaultRecords","readwrite"),os=tx.objectStore("vaultRecords");records.filter(x=>x.store===store).forEach(x=>os.delete(x.key));await txDone(tx);}
-  async function makeBackup(){requireKey();return CRYPTO().encryptBackup(dek,await all("conversations"),await all("memories"));}
+  async function makeBackup(){requireKey();const backup=await CRYPTO().encryptBackup(dek,await all("conversations"),await all("memories"));if(!metadata?.value?.envelopes?.recovery)throw new Error("Vault Recovery Key envelope is missing. Do not use this backup for phone migration.");backup.vaultRecovery={schema:1,envelope:metadata.value.envelopes.recovery};return backup;}
   async function restoreBackup(backup){requireKey();const data=await CRYPTO().decryptBackup(dek,backup),existing=await request(db.transaction("vaultRecords","readonly").objectStore("vaultRecords").getAll()),staged=[];for(const [store,items] of [["conversations",data.conversations],["memories",data.memories]])for(const item of items){if(!item||typeof item.id!=="string")throw new Error("Backup contains an invalid record.");const enc=await CRYPTO().encryptRecord(dek,store,item.id,item);enc.key=keyFor(store,item.id);staged.push(enc);}const tx=db.transaction("vaultRecords","readwrite"),os=tx.objectStore("vaultRecords");existing.forEach(x=>os.delete(x.key));staged.forEach(x=>os.put(x));await txDone(tx);}
+  async function restorePortableBackup(backup,recoveryKey,devicePin){
+    if(!backup?.vaultRecovery||backup.vaultRecovery.schema!==1||!backup.vaultRecovery.envelope)throw new Error("This backup has no phone-migration recovery envelope. Export a fresh backup from the old phone.");
+    if(typeof devicePin!=="string"||!/^\\d{4}$/.test(devicePin))throw new Error("Enter the same 4-digit PIN used to unlock this phone.");
+    const recoveryMeta={schema:1,envelopes:{recovery:backup.vaultRecovery.envelope}};
+    const nextDek=await CRYPTO().unlockVault(String(recoveryKey||"").trim().toUpperCase(),recoveryMeta,"recovery");
+    const nextMeta=await CRYPTO().addUnlockMethod(nextDek,recoveryMeta,devicePin,"pin");
+    const data=await CRYPTO().decryptBackup(nextDek,backup),staged=[];
+    for(const [store,items] of [["conversations",data.conversations],["memories",data.memories]])for(const item of items){if(!item||typeof item.id!=="string")throw new Error("Backup contains an invalid record.");const encrypted=await CRYPTO().encryptRecord(nextDek,store,item.id,item);encrypted.key=keyFor(store,item.id);staged.push(encrypted);}
+    const next={...nextMeta,migration:{status:"complete",complete:true,recordCount:staged.length,legacyCleanupPending:false,restoredAt:new Date().toISOString()}};
+    const tx=db.transaction(["vaultMeta","vaultRecords"],"readwrite");tx.objectStore("vaultMeta").put({key:"metadata",value:next});const os=tx.objectStore("vaultRecords");os.clear();staged.forEach(record=>os.put(record));await txDone(tx);
+    if(dek)dek.fill(0);dek=nextDek;metadata={value:next};
+    return {conversations:data.conversations.length,memories:data.memories.length};
+  }
   async function cleanupLegacy(){
     requireKey();
     let migration=metadata?.value?.migration;
