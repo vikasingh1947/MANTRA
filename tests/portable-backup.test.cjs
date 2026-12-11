@@ -1,7 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
-const { webcrypto } = require("node:crypto");
-globalThis.crypto = webcrypto;
+if (!globalThis.crypto?.subtle) throw new Error("WebCrypto is unavailable in this Node runtime.");
 const vault = require("../crypto-core.js");
 
 (async () => {
