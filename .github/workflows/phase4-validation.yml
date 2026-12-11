@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - phase4-portable-backup
+      - main
   workflow_dispatch:
 jobs:
   validate:
