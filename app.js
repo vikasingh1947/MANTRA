@@ -239,6 +239,9 @@
     return startupPromise;
   }
 
+  // Drive migration must enroll the same PIN used by the device lock screen.
+  window.MANTRA_GET_ACTIVE_VAULT_PIN=()=>activeVaultPin;
+
   let securityGatePassed=false;
   window.addEventListener("mantra:security-unlocked",e=>{
     if(securityGatePassed)return;
