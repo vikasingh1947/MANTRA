@@ -24,3 +24,9 @@ assert.match(app, /if\(startupPromise\)return startupPromise/);
 assert.match(app, /ready=true;[\s\S]*?document\.body\.classList\.add\("mantra-security-ready"\)/);
 assert.doesNotMatch(app, /securityGatePassed=true;\s*document\.body\.classList\.add\("mantra-security-ready"\)/);
 console.log("Phase 4 vault-before-workspace visibility tests: PASS");
+
+const drive = fs.readFileSync("drive-vault.js", "utf8");
+assert.match(drive, /raw\?\.vaultRecovery\?\.envelope/);
+assert.match(drive, /MANTRA_VAULT\.restorePortableBackup\(raw,recoveryKey,devicePin\)/);
+assert.doesNotMatch(drive, /if\(localEmpty\)\{[\s\S]*?MANTRA_VAULT\.restoreBackup\(raw\)/);
+console.log("Phase 4 Google Drive first-time phone migration path: PASS");
