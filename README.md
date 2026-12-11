@@ -33,8 +33,8 @@ Keep the existing `security.js`, `security.css`, `styles.css`, `manifest.webmani
 
 1. On the old phone, open MANTRA, unlock the vault, and choose **Export encrypted backup**. Use a fresh export made after the portable-backup update; it must contain a `vaultRecovery` envelope.
 2. Keep the exported JSON file and the Vault Recovery Key separately. Never share either with anyone.
-3. On the new phone, open the same MANTRA deployment, complete the device PIN setup, and unlock the app.
-4. Import the fresh v2 JSON backup. When prompted, enter the old phone's Vault Recovery Key. The app re-wraps the same data-encryption key with the new phone's 4-digit device PIN, then restores chats and memories.
+3. On the new phone, open the same MANTRA deployment and create/unlock its device PIN.
+4. During first vault setup, choose **Restore encrypted backup from old phone**, select the fresh JSON file, and enter the old phone's Vault Recovery Key. MANTRA re-wraps the same data-encryption key with the new phone's 4-digit PIN, then restores chats and memories. If a vault is already set up, use **Import encrypted backup** instead.
 5. Confirm the expected chats and memories are present on the new phone before clearing or resetting the old phone.
 
 **Important:** Older v2 exports created before the `vaultRecovery` field was added cannot be used for first-time migration to a different phone. Keep the old phone intact until the new phone shows the restored data. The recovery envelope is encrypted under the high-entropy Vault Recovery Key; the recovery key itself is not stored in the backup.
