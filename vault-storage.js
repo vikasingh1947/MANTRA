@@ -6,10 +6,35 @@
   let db=null, dek=null, metadata=null;
   const request=r=>new Promise((resolve,reject)=>{r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error||new Error("IndexedDB request failed"));});
   function txDone(tx){return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Vault transaction aborted"));});}
-  function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains("conversations")){const s=d.createObjectStore("conversations",{keyPath:"id"});s.createIndex("updatedAt","updatedAt");}if(!d.objectStoreNames.contains("memories"))d.createObjectStore("memories",{keyPath:"id"});if(!d.objectStoreNames.contains("vaultRecords"))d.createObjectStore("vaultRecords",{keyPath:"key"});if(!d.objectStoreNames.contains("vaultMeta"))d.createObjectStore("vaultMeta",{keyPath:"key"});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error("Close other MANTRA tabs and retry."));});}
-  async function init(){db=await openDB();metadata=await request(db.transaction("vaultMeta","readonly").objectStore("vaultMeta").get("metadata"));return {initialized:!!metadata?.value};}
-  async function saveMeta(value){const tx=db.transaction("vaultMeta","readwrite");tx.objectStore("vaultMeta").put({key:"metadata",value});await txDone(tx);metadata={value};}
-  async function readLegacy(){const [conversations,memories]=await Promise.all([request(db.transaction("conversations","readonly").objectStore("conversations").getAll()),request(db.transaction("memories","readonly").objectStore("memories").getAll())]);return {conversations,memories};}
+  function openDB(){
+    return new Promise((resolve,reject)=>{
+      let settled=false;
+      const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);fn(value);};
+      const r=indexedDB.open(DB_NAME,DB_VERSION);
+      const timer=setTimeout(()=>finish(reject,new Error("Vault database open timed out. Close other MANTRA tabs and retry. Your saved records are untouched.")),10000);
+      r.onupgradeneeded=()=>{
+        const d=r.result;
+        if(!d.objectStoreNames.contains("conversations")){const st=d.createObjectStore("conversations",{keyPath:"id"});st.createIndex("updatedAt","updatedAt");}
+        if(!d.objectStoreNames.contains("memories"))d.createObjectStore("memories",{keyPath:"id"});
+        if(!d.objectStoreNames.contains("vaultRecords"))d.createObjectStore("vaultRecords",{keyPath:"key"});
+        if(!d.objectStoreNames.contains("vaultMeta"))d.createObjectStore("vaultMeta",{keyPath:"key"});
+      };
+      r.onblocked=()=>finish(reject,new Error("Vault database is blocked by another MANTRA tab. Close other MANTRA tabs, then retry. Your saved records are untouched."));
+      r.onerror=()=>finish(reject,r.error||new Error("Could not open encrypted vault database."));
+      r.onsuccess=()=>{
+        const opened=r.result;
+        if(settled){opened.close();return;}
+        opened.onversionchange=()=>opened.close();
+        finish(resolve,opened);
+      };
+    });
+  }
+  async function init(){
+    if(db){try{db.close();}catch{}db=null;}
+    db=await openDB();
+    metadata=await request(db.transaction("vaultMeta","readonly").objectStore("vaultMeta").get("metadata"));
+    return {initialized:!!metadata?.value};
+  }
   const keyFor=(store,id)=>store+":"+id;
   async function readEncrypted(store,id){return request(db.transaction("vaultRecords","readonly").objectStore("vaultRecords").get(keyFor(store,id)));}
   async function stageMigration(){
