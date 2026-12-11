@@ -4,6 +4,7 @@ on:
     branches:
       - phase4-portable-backup
       - main
+      - phase4-fix-staging
   workflow_dispatch:
 jobs:
   validate:
