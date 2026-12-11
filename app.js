@@ -105,10 +105,22 @@
       layer.style.cssText="position:fixed;inset:0;z-index:100000;background:#050505;color:white;display:grid;place-items:center;padding:18px;font-family:system-ui";
       const card=document.createElement("div");
       card.style.cssText="max-width:420px;width:100%;background:#151515;border:1px solid #444;border-radius:16px;padding:24px;text-align:center";
-      card.innerHTML='<h2>Activate encrypted vault</h2><p>Save this new Vault Recovery Key separately from your app PIN. It is required if you lose access to this vault.</p><div id="vault-recovery" style="font:700 18px monospace;letter-spacing:1px;overflow-wrap:anywhere;padding:14px;background:#080808;border:1px dashed #777"></div><button id="vault-copy" style="margin:12px;padding:10px;width:100%">Copy recovery key</button><button id="vault-activate" style="margin:6px;padding:10px;width:100%">Create encrypted vault</button><button id="vault-backup" disabled style="margin:6px;padding:10px;width:100%">Download encrypted backup</button><p id="vault-setup-status" style="color:#aaa;font-size:12px">First create the vault, then download the encrypted backup.</p><label style="display:block;margin:12px"><input type="checkbox" id="vault-confirm"> I saved the recovery key and downloaded the encrypted backup.</label><button id="vault-finish" disabled style="padding:12px;width:100%;background:#e53935;color:white;border:0;border-radius:8px">Finish activation</button>';
+      card.innerHTML='<h2>Activate encrypted vault</h2><p>Save this new Vault Recovery Key separately from your app PIN. It is required if you lose access to this vault.</p><div id="vault-recovery" style="font:700 18px monospace;letter-spacing:1px;overflow-wrap:anywhere;padding:14px;background:#080808;border:1px dashed #777"></div><button id="vault-copy" style="margin:12px;padding:10px;width:100%">Copy recovery key</button><button id="vault-activate" style="margin:6px;padding:10px;width:100%">Create encrypted vault</button><button id="vault-restore-existing" style="margin:6px;padding:10px;width:100%">Restore encrypted backup from old phone</button><button id="vault-backup" disabled style="margin:6px;padding:10px;width:100%">Download encrypted backup</button><p id="vault-setup-status" style="color:#aaa;font-size:12px">First create the vault, then download the encrypted backup.</p><label style="display:block;margin:12px"><input type="checkbox" id="vault-confirm"> I saved the recovery key and downloaded the encrypted backup.</label><button id="vault-finish" disabled style="padding:12px;width:100%;background:#e53935;color:white;border:0;border-radius:8px">Finish activation</button>';
       layer.append(card);document.body.append(layer);
       card.querySelector("#vault-recovery").textContent=recovery;
       let created=false,backupSaved=false;
+      card.querySelector("#vault-restore-existing").onclick=async()=>{
+        const picker=document.createElement("input");picker.type="file";picker.accept="application/json,.json";
+        try{
+          const file=await new Promise(resolve=>{picker.onchange=()=>resolve(picker.files?.[0]||null);picker.click();});
+          if(!file)return;
+          const backup=JSON.parse(await file.text());
+          const key=prompt("Enter the Vault Recovery Key from your old phone:");if(!key)return;
+          const restored=await MANTRA_VAULT.restorePortableBackup(backup,key,pin);
+          card.querySelector("#vault-setup-status").textContent=`Restored ${restored.conversations} chats and ${restored.memories} memories. Opening MANTRA…`;
+          layer.remove();resolve(true);await startApp();
+        }catch(e){card.querySelector("#vault-setup-status").textContent="Phone restore failed: "+e.message;}
+      };
       card.querySelector("#vault-copy").onclick=()=>navigator.clipboard?.writeText(recovery).then(()=>card.querySelector("#vault-setup-status").textContent="Recovery key copied.").catch(()=>card.querySelector("#vault-setup-status").textContent="Copy unavailable; write it down manually.");
       card.querySelector("#vault-activate").onclick=async()=>{
         try{
