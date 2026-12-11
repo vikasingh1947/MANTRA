@@ -211,29 +211,38 @@
   }
 
   // Phase 4: finish migration cleanup BEFORE reading conversations or memories.
+  let startupPromise=null;
   async function startApp(){
     if(ready)return;
-    ready=true;
-    try{
-      const meta=MANTRA_VAULT.getMetadata();
-      if(meta?.migration?.legacyCleanupPending){
-        await MANTRA_VAULT.cleanupLegacy();
-        notice.textContent="Encrypted vault ready. Legacy plaintext records cleared.";
+    if(startupPromise)return startupPromise;
+    startupPromise=(async()=>{
+      try{
+        const meta=MANTRA_VAULT.getMetadata();
+        if(meta?.migration?.legacyCleanupPending){
+          await MANTRA_VAULT.cleanupLegacy();
+          notice.textContent="Encrypted vault ready. Legacy plaintext records cleared.";
+        }
+        await refreshData();
+        showWelcome();
+        if(conversations.length)await loadConversation(conversations[0].id);
+        if(!meta?.migration?.legacyCleanupPending)notice.textContent="Encrypted vault ready.";
+        ready=true;
+        // Reveal the workspace only after vault unlock, migration and first data read succeed.
+        document.body.classList.add("mantra-security-ready");
+      }catch(e){
+        ready=false;
+        showVaultFailure(new Error("Vault startup failed: "+(e?.message||"Unknown error")));
+      }finally{
+        startupPromise=null;
       }
-      await refreshData();
-      showWelcome();
-      if(conversations.length)await loadConversation(conversations[0].id);
-      if(!meta?.migration?.legacyCleanupPending)notice.textContent="Encrypted vault ready.";
-    }catch(e){
-      showVaultFailure(new Error("Vault startup failed: "+(e?.message||"Unknown error")));
-    }
+    })();
+    return startupPromise;
   }
 
   let securityGatePassed=false;
   window.addEventListener("mantra:security-unlocked",e=>{
     if(securityGatePassed)return;
     securityGatePassed=true;
-    document.body.classList.add("mantra-security-ready");
     const d=e.detail||{};
     vaultUnlock(d.method||"pin",d.secret||"").catch(showVaultFailure);
   });
