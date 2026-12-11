@@ -51,6 +51,7 @@
     const recoveryMeta={schema:1,envelopes:{recovery:backup.vaultRecovery.envelope}};
     const nextDek=await CRYPTO().unlockVault(String(recoveryKey||"").trim().toUpperCase(),recoveryMeta,"recovery");
     const nextMeta=await CRYPTO().addUnlockMethod(nextDek,recoveryMeta,devicePin,"pin");
+    const legacy=await readLegacy();if(legacy.conversations.length||legacy.memories.length)throw new Error("This device already contains legacy chats or memories. Keep this data intact and complete its local vault migration before restoring a phone backup.");
     const data=await CRYPTO().decryptBackup(nextDek,backup),staged=[];
     for(const [store,items] of [["conversations",data.conversations],["memories",data.memories]])for(const item of items){if(!item||typeof item.id!=="string")throw new Error("Backup contains an invalid record.");const encrypted=await CRYPTO().encryptRecord(nextDek,store,item.id,item);encrypted.key=keyFor(store,item.id);staged.push(encrypted);}
     const next={...nextMeta,migration:{status:"complete",complete:true,recordCount:staged.length,legacyCleanupPending:false,restoredAt:new Date().toISOString()}};
