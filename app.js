@@ -3,7 +3,7 @@
   "use strict";
   const API_URL="https://mantra-ai-five.vercel.app/api/chat", $=id=>document.getElementById(id);
   const form=$("chat-form"),input=$("message-input"),notice=$("notice"),messagesEl=$("messages"),conversationList=$("conversation-list");
-  let conversations=[],memories=[],currentId=null,busy=false,ready=false;
+  let conversations=[],memories=[],currentId=null,busy=false,ready=false,activeVaultPin="";
   const makeId=()=>crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const stamp=()=>new Date().toISOString(),sortNewest=(a,b)=>b.updatedAt.localeCompare(a.updatedAt);
 
@@ -136,12 +136,13 @@
   }
 
   async function vaultUnlock(method,secret){
+    if(method==="pin"&&/^\\d{4}$/.test(secret||""))activeVaultPin=secret;
     await MANTRA_VAULT.init();const info=MANTRA_VAULT.getMetadata();
     if(!info){
       let pin=secret,pattern=null;
-      if(method==="pattern"){pattern=secret;pin=prompt("First vault activation: enter your 4-digit PIN.");}
+      if(method==="pattern"){pattern=secret;pin=prompt("First vault activation: enter your 4-digit PIN.");activeVaultPin=pin||"";}
       else if(method!=="pin")pin=prompt("First vault activation: enter your 4-digit PIN.");
-      if(!pin)return;await recoverySetup(pin,pattern);return;
+      if(!pin)return;if(!activeVaultPin)activeVaultPin=pin;await recoverySetup(pin,pattern);return;
     }
     try{
       if(method==="pin")await MANTRA_VAULT.unlock(secret,"pin");
@@ -149,7 +150,7 @@
         try{await MANTRA_VAULT.unlock(secret,"pattern");}
         catch{
           const pin=prompt("Pattern vault unlock is not enrolled yet. Enter your 4-digit vault PIN.");
-          if(!pin)return;
+          if(!pin)return;activeVaultPin=pin;
           try{await MANTRA_VAULT.unlock(pin,"pin");}
           catch{
             const key=prompt("PIN changed or does not match. Enter your Vault Recovery Key to update this PIN:");
@@ -166,6 +167,7 @@
           const key=prompt("Enter your Vault Recovery Key:");if(!key)return;
           await MANTRA_VAULT.unlock(key.trim().toUpperCase(),"recovery");
         }else{
+          activeVaultPin=choice;
           try{await MANTRA_VAULT.unlock(choice,"pin");}
           catch{
             const key=prompt("PIN changed or does not match. Enter your Vault Recovery Key to update this PIN:");
@@ -249,8 +251,15 @@
       const data=JSON.parse(await file.text());
       if(data.formatVersion!==2)throw new Error("Only encrypted MANTRA v2 backups are accepted. Legacy v1 import is disabled in this release.");
       if(!confirm("Restore this encrypted backup? Current encrypted chats and memories will be replaced."))return;
-      await MANTRA_VAULT.restoreBackup(data);await refreshData();showWelcome();
-      notice.textContent="Encrypted backup restored.";
+      if(data.vaultRecovery){
+        const recoveryKey=prompt("Enter the Vault Recovery Key saved from your old phone:");if(!recoveryKey)return;
+        const pin=activeVaultPin||prompt("Enter the same 4-digit PIN used to unlock MANTRA on this phone:");if(!pin)return;
+        const restored=await MANTRA_VAULT.restorePortableBackup(data,recoveryKey,pin);
+        notice.textContent=`Phone migration complete: ${restored.conversations} chats and ${restored.memories} memories restored.`;
+      }else{
+        await MANTRA_VAULT.restoreBackup(data);notice.textContent="Encrypted backup restored on this vault.";
+      }
+      await refreshData();showWelcome();
     }catch(err){notice.textContent="Restore failed: "+err.message;}
     finally{e.target.value="";}
   });
