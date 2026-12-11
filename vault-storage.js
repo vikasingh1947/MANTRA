@@ -76,5 +76,5 @@
   async function rewrap(secret,method="pin"){requireKey();const next=await CRYPTO().addUnlockMethod(dek,metadata.value,secret,method);await saveMeta(next);}
   async function removePattern(){requireKey();await saveMeta(CRYPTO().removeUnlockMethod(metadata.value,"pattern"));}
   async function getStats(){requireKey();const [conversations,memories]=await Promise.all([all("conversations"),all("memories")]);return {conversations:conversations.length,memories:memories.length};}
-  window.MANTRA_VAULT={init,activate,unlock,lock,all,get,put,remove,clear,makeBackup,restoreBackup,cleanupLegacy,rewrap,removePattern,getStats,isUnlocked:()=>!!dek,getMetadata:()=>metadata?.value||null};
+  window.MANTRA_VAULT={init,activate,unlock,lock,all,get,put,remove,clear,makeBackup,restoreBackup,restorePortableBackup,cleanupLegacy,rewrap,removePattern,getStats,isUnlocked:()=>!!dek,getMetadata:()=>metadata?.value||null};
 })();
