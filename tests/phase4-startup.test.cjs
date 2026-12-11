@@ -18,3 +18,9 @@ assert.match(vault, /onversionchange=\(\)=>opened\.close\(\)/);
 assert.match(html, /mantra-startup-fallback/);
 
 console.log("Phase 4 startup recovery static tests: PASS");
+
+assert.match(app, /let startupPromise=null/);
+assert.match(app, /if\(startupPromise\)return startupPromise/);
+assert.match(app, /ready=true;[\s\S]*?document\.body\.classList\.add\("mantra-security-ready"\)/);
+assert.doesNotMatch(app, /securityGatePassed=true;\s*document\.body\.classList\.add\("mantra-security-ready"\)/);
+console.log("Phase 4 vault-before-workspace visibility tests: PASS");
