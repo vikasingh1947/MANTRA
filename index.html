@@ -46,7 +46,7 @@
  };
  document.getElementById("mantra-startup-retry").addEventListener("click",()=>location.reload());
  const observer=new MutationObserver(()=>{
-  if(document.getElementById("mantra-lock")||document.body.classList.contains("mantra-security-ready"))hide();
+  if(lockIsReady())hide();
  });
  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
  // Do not treat an empty lock container as a ready PIN screen.
