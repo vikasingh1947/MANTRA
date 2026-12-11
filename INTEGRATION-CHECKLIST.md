@@ -8,6 +8,7 @@
 - [x] Google Drive backup uses a separate encrypted v2 filename; old v1 backup is not overwritten.
 - [x] Service worker cache version bumped and new scripts included.
 - [x] Security bridge connects existing PIN / Pattern gate to vault unlock.
+- [x] Google Drive first-device restore uses the existing device-lock PIN for the vault envelope; automated regression assertion passes.
 - [ ] Real Android Chrome/PWA end-to-end test on the user's device.
 - [ ] Confirm Drive OAuth client ID is authorized for the production origin.
 - [ ] Staging deployment and review before merge to `main`.
