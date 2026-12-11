@@ -30,3 +30,8 @@ assert.match(drive, /raw\?\.vaultRecovery\?\.envelope/);
 assert.match(drive, /MANTRA_VAULT\.restorePortableBackup\(raw,recoveryKey,devicePin\)/);
 assert.doesNotMatch(drive, /if\(localEmpty\)\{[\s\S]*?MANTRA_VAULT\.restoreBackup\(raw\)/);
 console.log("Phase 4 Google Drive first-time phone migration path: PASS");
+
+assert.match(app, /MANTRA_GET_ACTIVE_VAULT_PIN=\(\)=>activeVaultPin/);
+assert.match(drive, /SAME 4-digit PIN you use on the MANTRA lock screen/);
+assert.match(drive, /MANTRA_GET_ACTIVE_VAULT_PIN\?\.\(\)/);
+console.log("Phase 4 Drive restore keeps device-lock PIN and vault PIN aligned: PASS");
