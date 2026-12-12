@@ -1,0 +1,104 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>MANTRA Phase 4 vault browser integration test</title>
+<script src="../crypto-core.js"></script>
+<script src="../vault-storage.js"></script>
+<pre id="out">RUNNING</pre>
+<script>
+(async () => {
+  const out = document.getElementById("out");
+  const results = [];
+  const ok = (name, condition) => {
+    if (!condition) throw new Error("FAIL: " + name);
+    results.push("PASS: " + name);
+  };
+  const openDatabase = () => new Promise((resolve, reject) => {
+    const request = indexedDB.open("mantra-private-data", 2);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("conversations")) db.createObjectStore("conversations", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("memories")) db.createObjectStore("memories", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("vaultRecords")) db.createObjectStore("vaultRecords", { keyPath: "key" });
+      if (!db.objectStoreNames.contains("vaultMeta")) db.createObjectStore("vaultMeta", { keyPath: "key" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const countLegacy = async () => {
+    const db = await openDatabase();
+    try {
+      const tx = db.transaction(["conversations", "memories"], "readonly");
+      const counts = await Promise.all(["conversations", "memories"].map(store => new Promise((resolve, reject) => {
+        const request = tx.objectStore(store).count();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      })));
+      return counts;
+    } finally { db.close(); }
+  };
+  try {
+    // This page runs only in a fresh, disposable Playwright browser context.
+    const db = await openDatabase();
+    const tx = db.transaction(["conversations", "memories"], "readwrite");
+    tx.objectStore("conversations").put({ id: "c1", title: "legacy title", messages: [{ role: "user", content: "secret legacy text" }], updatedAt: new Date().toISOString() });
+    tx.objectStore("memories").put({ id: "m1", text: "secret memory" });
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("Legacy seed transaction aborted"));
+    });
+    db.close();
+
+    await MANTRA_VAULT.init();
+    const activated = await MANTRA_VAULT.activate("1234", "ABCD-EFGH-1234-WXYZ", "1,2,3");
+    ok("legacy migration stages two records", activated.count === 2);
+    ok("staged records decrypt correctly", (await MANTRA_VAULT.get("conversations", "c1")).messages[0].content === "secret legacy text");
+
+    const backup = await MANTRA_VAULT.makeBackup();
+    ok("backup is encrypted v2", backup.formatVersion === 2 && !JSON.stringify(backup).includes("secret legacy text"));
+    await MANTRA_VAULT.cleanupLegacy();
+    ok("legacy plaintext stores cleared only after cleanup", (await countLegacy()).every(count => count === 0));
+
+    await MANTRA_VAULT.put("conversations", { id: "c2", title: "new", messages: [{ role: "assistant", content: "encrypted" }], updatedAt: new Date().toISOString() });
+    ok("encrypted CRUD roundtrip", (await MANTRA_VAULT.get("conversations", "c2")).messages[0].content === "encrypted");
+
+    const verifyDb = await openDatabase();
+    let raw;
+    try {
+      raw = await new Promise((resolve, reject) => {
+        const request = verifyDb.transaction("vaultRecords", "readonly").objectStore("vaultRecords").get("conversations:c2");
+        request.onsuccess = () => resolve(JSON.stringify(request.result));
+        request.onerror = () => reject(request.error);
+      });
+    } finally { verifyDb.close(); }
+    ok("stored IndexedDB ciphertext contains no plaintext", !raw.includes("encrypted"));
+
+    MANTRA_VAULT.lock();
+    await MANTRA_VAULT.init();
+    let wrongPinRejected = false;
+    try { await MANTRA_VAULT.unlock("9999", "pin"); } catch { wrongPinRejected = true; }
+    ok("wrong PIN rejected", wrongPinRejected);
+    await MANTRA_VAULT.unlock("1234", "pin");
+    ok("correct PIN unlocks after reload", (await MANTRA_VAULT.get("conversations", "c1")).title === "legacy title");
+
+    const restored = await MANTRA_VAULT.makeBackup();
+    await MANTRA_VAULT.restoreBackup(restored);
+    ok("same-vault encrypted backup restore", (await MANTRA_VAULT.getStats()).conversations === 2);
+
+    let tamperRejected = false;
+    const tampered = structuredClone(restored);
+    tampered.ciphertext = tampered.ciphertext.slice(0, -4) + "AAAA";
+    try { await MANTRA_VAULT.restoreBackup(tampered); } catch { tamperRejected = true; }
+    ok("tampered backup rejected", tamperRejected);
+
+    await MANTRA_VAULT.unlock("ABCD-EFGH-1234-WXYZ", "recovery");
+    ok("Recovery Key unlocks same DEK", (await MANTRA_VAULT.get("memories", "m1")).text === "secret memory");
+
+    out.textContent = results.join("\n") + "\n\n" + results.length + " browser checks passed";
+    document.title = "PASS";
+  } catch (error) {
+    out.textContent = "FAIL: " + (error.stack || error);
+    document.title = "FAIL";
+  }
+})();
+</script>
