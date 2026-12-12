@@ -10,6 +10,7 @@ on:
       - phase4-fix-staging
       - fix/security-startup-dom-ready
       - fix/startup-watchdog-before-scripts
+      - fix/phase4-real-browser-startup-test
   workflow_dispatch:
 jobs:
   validate:
