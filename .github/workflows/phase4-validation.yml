@@ -5,6 +5,7 @@ on:
       - phase4-portable-backup
       - main
       - phase4-fix-staging
+      - fix/security-startup-dom-ready
   workflow_dispatch:
 jobs:
   validate:
