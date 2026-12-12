@@ -22,9 +22,15 @@ const { spawn } = require("node:child_process");
     const page = await context.newPage();
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
+    page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
     const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "commit", timeout: 15000 });
     assert.equal(response.status(), 200, "MANTRA entry page loads");
-    await page.locator("#ml-content input#ml-pin").waitFor({ state: "visible", timeout: 15000 });
+    try {
+      await page.locator("#ml-content input#ml-pin").waitFor({ state: "visible", timeout: 15000 });
+    } catch (error) {
+      const diagnostic = await page.evaluate(() => ({ url: location.href, readyState: document.readyState, startup: window.__MANTRA_STARTUP_DIAGNOSTIC, scripts: window.__MANTRA_SCRIPT_STATUS, lock: !!document.querySelector("#mantra-lock"), lockText: document.querySelector("#mantra-lock")?.innerText, fallback: document.querySelector("#mantra-startup-detail")?.innerText, loadedScripts: [...document.scripts].map(s => s.src).filter(Boolean) }));
+      throw new Error("PIN screen did not appear. Browser diagnostics: " + JSON.stringify({diagnostic,pageErrors}) + ". " + error.message);
+    }
     assert.equal(await page.locator("#ml-content h3").textContent(), "Set your 4-digit PIN");
     assert.equal(await page.locator("#mantra-startup-fallback").isVisible(), false, "startup watchdog must not cover a ready PIN screen");
     assert.equal(await page.locator(".app-shell").evaluate(el => getComputedStyle(el).visibility), "hidden", "workspace remains hidden until vault unlock");
