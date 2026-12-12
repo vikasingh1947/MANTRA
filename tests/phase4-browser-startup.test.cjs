@@ -18,15 +18,17 @@ const { spawn } = require("node:child_process");
       }, 100);
     });
     browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext();
+    const context = await browser.newContext({ serviceWorkers: "block" });
     const page = await context.newPage();
+    // The security gate must not depend on Google sign-in or any third-party network.
+    await page.route("https://**/*", route => route.abort());
     const pageErrors = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
-    const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "commit", timeout: 15000 });
+    const response = await page.goto("http://127.0.0.1:4173/", { waitUntil: "commit", timeout: 10000 });
     assert.equal(response.status(), 200, "MANTRA entry page loads");
     try {
-      await page.locator("#ml-content input#ml-pin").waitFor({ state: "visible", timeout: 15000 });
+      await page.locator("#ml-content input#ml-pin").waitFor({ state: "visible", timeout: 10000 });
     } catch (error) {
       const diagnostic = await page.evaluate(() => ({ url: location.href, readyState: document.readyState, startup: window.__MANTRA_STARTUP_DIAGNOSTIC, scripts: window.__MANTRA_SCRIPT_STATUS, lock: !!document.querySelector("#mantra-lock"), lockText: document.querySelector("#mantra-lock")?.innerText, fallback: document.querySelector("#mantra-startup-detail")?.innerText, loadedScripts: [...document.scripts].map(s => s.src).filter(Boolean) }));
       throw new Error("PIN screen did not appear. Browser diagnostics: " + JSON.stringify({diagnostic,pageErrors}) + ". " + error.message);
