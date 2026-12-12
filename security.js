@@ -73,5 +73,8 @@
     try{credential=await read();if(credential)showUnlock(c);else setup(c);}
     catch(e){showStartupError('Security storage unavailable',e?.message||'Browser security storage open nahi ho paaya. Doosre MANTRA tabs band karke Retry karein.');}
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+  // Loaded at the end of index.html, after <body> exists. Mount the local PIN
+  // gate immediately; a delayed unrelated script must not hold up DOMContentLoaded.
+  const launch=()=>start().catch(error=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:'Security startup failed',error:String(error?.message||error)};});
+  if(document.body)launch();else document.addEventListener('DOMContentLoaded',launch,{once:true});
 })();
