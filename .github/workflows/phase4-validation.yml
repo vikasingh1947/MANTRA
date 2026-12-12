@@ -27,3 +27,9 @@ jobs:
         run: node tests/portable-backup.test.cjs
       - name: Test startup recovery integration
         run: node tests/phase4-startup.test.cjs
+      - name: Install Chromium browser test dependency
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test Phase 4 startup in real Chromium
+        run: node tests/phase4-browser-startup.test.cjs
