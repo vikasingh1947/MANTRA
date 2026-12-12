@@ -6,6 +6,7 @@ on:
       - main
       - phase4-fix-staging
       - fix/security-startup-dom-ready
+      - fix/startup-watchdog-before-scripts
   workflow_dispatch:
 jobs:
   validate:
