@@ -10,7 +10,7 @@
 <script>
 (()=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"HTML loaded",error:""};window.addEventListener("error",e=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"JavaScript error",error:String(e.message||"Script failed")+(e.filename?" · "+e.filename.split("/").pop():"")};});window.addEventListener("unhandledrejection",e=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"Unhandled promise rejection",error:String(e.reason?.message||e.reason||"Unknown promise error")};});})();
 </script>
-<div id="mantra-startup-fallback" hidden style="position:fixed;inset:0;z-index:100000;background:#050505;color:#f5f5f5;padding:24px;display:none;place-items:center;font-family:system-ui;text-align:center">
+<div id="mantra-startup-fallback" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:100000;background:#050505;color:#f5f5f5;padding:24px;display:grid;place-items:center;font-family:system-ui;text-align:center">
  <div style="width:min(100%,390px);padding:26px 22px;background:#111;border:1px solid #303030;border-radius:16px">
   <div style="font-size:26px;font-weight:800;margin-bottom:12px">M</div>
   <h2 style="margin:0 0 14px">MANTRA <span style="color:#e53935">AI</span></h2>
