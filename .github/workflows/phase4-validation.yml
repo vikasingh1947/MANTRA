@@ -1,5 +1,8 @@
 name: Phase 4 validation
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - phase4-portable-backup
@@ -7,6 +10,7 @@ on:
       - phase4-fix-staging
       - fix/security-startup-dom-ready
       - fix/startup-watchdog-before-scripts
+      - fix/phase4-real-browser-startup-test
   workflow_dispatch:
 jobs:
   validate:
@@ -27,3 +31,11 @@ jobs:
         run: node tests/portable-backup.test.cjs
       - name: Test startup recovery integration
         run: node tests/phase4-startup.test.cjs
+      - name: Install Chromium browser test dependency
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test Phase 4 startup in real Chromium
+        run: node tests/phase4-browser-startup.test.cjs
+      - name: Test Phase 4 encrypted vault flows in real Chromium
+        run: node tests/phase4-vault-browser.test.cjs
