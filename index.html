@@ -8,7 +8,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head><body>
 <script>
-(()=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"HTML loaded",error:""};window.addEventListener("error",e=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"JavaScript error",error:String(e.message||"Script failed")+(e.filename?" · "+e.filename.split("/").pop():"")};});window.addEventListener("unhandledrejection",e=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"Unhandled promise rejection",error:String(e.reason?.message||e.reason||"Unknown promise error")};});})();
+(()=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"HTML loaded",error:""};window.__MANTRA_SCRIPT_STATUS={loaded:[],failed:[]};const file=s=>{try{return new URL(s,location.href).pathname.split("/").pop()}catch{return String(s||"unknown")}};window.addEventListener("load",e=>{if(e.target?.tagName==="SCRIPT"){const n=file(e.target.src);if(!window.__MANTRA_SCRIPT_STATUS.loaded.includes(n))window.__MANTRA_SCRIPT_STATUS.loaded.push(n);}},true);window.addEventListener("error",e=>{if(e.target?.tagName==="SCRIPT"){const n=file(e.target.src);window.__MANTRA_SCRIPT_STATUS.failed.push(n);window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"Script load failed",error:"Could not load "+n};return;}window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"JavaScript error",error:String(e.message||"Script failed")+(e.filename?" · "+file(e.filename):"")};},true);window.addEventListener("unhandledrejection",e=>{window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"Unhandled promise rejection",error:String(e.reason?.message||e.reason||"Unknown promise error")};});})();
 </script>
 <div id="mantra-startup-fallback" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:100000;background:#050505;color:#f5f5f5;padding:24px;display:grid;place-items:center;font-family:system-ui;text-align:center">
  <div style="width:min(100%,390px);padding:26px 22px;background:#111;border:1px solid #303030;border-radius:16px">
@@ -46,8 +46,19 @@
  const show=()=>{
   if(lockIsReady())return;
   const diagnostic=window.__MANTRA_STARTUP_DIAGNOSTIC||{};
+  const status=window.__MANTRA_SCRIPT_STATUS||{loaded:[],failed:[]};
+  const scripts=Array.from(document.scripts).filter(s=>s.src);
+  const name=s=>{try{return new URL(s.src,location.href).pathname.split("/").pop()}catch{return "unknown script"}};
+  const pending=scripts.map(name).filter(n=>!status.loaded.includes(n)&&!status.failed.includes(n));
+  const reason=diagnostic.error
+    ? (diagnostic.stage||"Startup error")+": "+diagnostic.error
+    : status.failed.length
+      ? "Scripts failed to load: "+status.failed.join(", ")
+      : pending.length
+        ? "Scripts still not loaded: "+pending.join(", ")
+        : "Scripts loaded, but the security screen did not finish initializing. Check device storage access.";
   const detail=document.getElementById("mantra-startup-detail");
-  if(detail&&diagnostic.error)detail.textContent="Startup failed at "+(diagnostic.stage||"unknown stage")+": "+diagnostic.error+". Your existing chats and vault data have not been changed. Reload to retry securely.";
+  if(detail)detail.textContent=reason+". Web Crypto: "+(!!window.crypto?.subtle)+". IndexedDB: "+(!!window.indexedDB)+". Security panel: "+(!!document.getElementById("mantra-lock"))+". Your existing chats and vault data have not been changed.";
   fallback.hidden=false;fallback.style.display="grid";
  };
  document.getElementById("mantra-startup-retry").addEventListener("click",()=>location.reload());
