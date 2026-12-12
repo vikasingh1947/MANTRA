@@ -14,7 +14,21 @@
     r.onerror=()=>finish(reject,r.error||new Error('Could not open device security storage.'));
     r.onsuccess=()=>{const db=r.result;if(settled){db.close();return;}db.onversionchange=()=>db.close();finish(resolve,db);};
   });
-  async function read(){const db=await openDB();return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).get('main');r.onsuccess=()=>{db.close();resolve(r.result||null)};r.onerror=()=>{db.close();reject(r.error)}})}
+  async function read(){
+    const db=await openDB();
+    return new Promise((resolve,reject)=>{
+      let settled=false;
+      const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);try{db.close()}catch{}fn(value)};
+      const timer=setTimeout(()=>finish(reject,new Error("Device security credential read timed out. The existing chats and vault records are untouched.")),7000);
+      try{
+        const tx=db.transaction(STORE,"readonly");
+        const r=tx.objectStore(STORE).get("main");
+        r.onsuccess=()=>finish(resolve,r.result||null);
+        r.onerror=()=>finish(reject,r.error||new Error("Could not read device security credentials."));
+        tx.onabort=()=>finish(reject,tx.error||new Error("Device security read transaction was aborted."));
+      }catch(e){finish(reject,e);}
+    });
+  }
   async function write(v){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(v);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}})}
   const bytes=n=>crypto.getRandomValues(new Uint8Array(n)), b64=b=>btoa(String.fromCharCode(...b)), unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   async function hash(secret,salt){const k=await crypto.subtle.importKey('raw',enc.encode(secret),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:ITERATIONS,hash:'SHA-256'},k,256);return b64(new Uint8Array(bits))}
@@ -45,9 +59,11 @@
   async function recover(c){render(c,`<h3>Recover access</h3><p>Apni saved Recovery Key enter karo.</p>${field('ml-recovery','Recovery Key','text','19')}${err}${btn('ml-verify-recovery','Verify key')}<button class="ml-link" id="ml-back" type="button">Back</button>`);c.querySelector('#ml-back').onclick=()=>showUnlock(c);c.querySelector('#ml-verify-recovery').onclick=async()=>{const key=c.querySelector('#ml-recovery').value.toUpperCase().replace(/[-\s]/g,'');if(key.length!==16){say(c,'Recovery Key format sahi nahi hai.');return}if(await verify(key,credential.recoverySalt,credential.recoveryHash)){credential.failedAttempts=0;credential.lockUntil=0;credential.lockLevel=0;resetPin(c)}else say(c,'Recovery Key match nahi hui.')};}
   async function resetPin(c){render(c,`<h3>Create a new PIN</h3>${field('ml-pin','New 4-digit PIN','password','4')}${field('ml-confirm','Confirm new PIN','password','4')}${err}${btn('ml-reset','Save new PIN')}`);c.querySelector('#ml-reset').onclick=async()=>{const p=c.querySelector('#ml-pin').value,q=c.querySelector('#ml-confirm').value;if(!/^\d{4}$/.test(p)||p!==q){say(c,'Valid 4-digit matching PIN enter karo.');return}const salt=bytes(16);credential.pinSalt=b64(salt);credential.pinHash=await hash(p,salt);credential.failedAttempts=0;credential.lockUntil=0;credential.lockLevel=0;const key=newRecovery(),rs=bytes(16);credential.recoverySalt=b64(rs);credential.recoveryHash=await hash(key.replace(/-/g,''),rs);await recoveryDisplay(c,key,credential,false)}}
   async function start(){
+    window.__MANTRA_STARTUP_DIAGNOSTIC={stage:"Security panel mounted; reading device credentials",error:""};
     const c=overlay();
     render(c,'<h3>Checking device security…</h3><p>MANTRA is checking the PIN lock on this device. Please wait.</p>');
     const showStartupError=(title,message)=>{
+      window.__MANTRA_STARTUP_DIAGNOSTIC={stage:title,error:String(message||"Unknown startup error")};
       render(c,`<h3>${title}</h3><p id="ml-start-error"></p><p class="ml-hint">Aapka existing chat/vault data delete nahi kiya gaya hai.</p>${btn('ml-retry','Retry security check')}`);
       const detail=c.querySelector('#ml-start-error');if(detail)detail.textContent=message;
       const retry=c.querySelector('#ml-retry');if(retry)retry.onclick=()=>{retry.disabled=true;retry.textContent='Checking…';location.reload();};
