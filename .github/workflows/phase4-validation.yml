@@ -1,0 +1,27 @@
+name: Phase 4 validation
+on:
+  push:
+    branches:
+      - phase4-portable-backup
+      - main
+      - phase4-fix-staging
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          for file in *.js api/*.js; do
+            [ -f "$file" ] && node --check "$file"
+          done
+      - name: Install IndexedDB test dependency
+        run: npm install --no-save fake-indexeddb
+      - name: Test encrypted portable backup flow
+        run: node tests/portable-backup.test.cjs
+      - name: Test startup recovery integration
+        run: node tests/phase4-startup.test.cjs
